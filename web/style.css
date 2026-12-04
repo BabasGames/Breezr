@@ -1,7 +1,12 @@
+/* Typed, so that a track change slides every colour of the page from the old cover's to the new one's. */
+@property --bg { syntax: "<color>"; inherits: true; initial-value: #1b1622; }
+@property --fg { syntax: "<color>"; inherits: true; initial-value: #fbf8ff; }
+/* How bright a lyrics line is. Animated instead of its colour, which would lag behind the page's. */
+@property --lit { syntax: "<percentage>"; inherits: false; initial-value: 38%; }
 :root {
+  transition: --bg 0.8s ease, --fg 0.8s ease;
   --bg: #1b1622;
   --fg: #fbf8ff;
-  --dim: color-mix(in srgb, var(--fg) 38%, transparent);
   --past: color-mix(in srgb, var(--fg) 60%, transparent);
   --bar: color-mix(in srgb, var(--bg) 80%, black);
   color-scheme: dark;
@@ -13,7 +18,6 @@ html, body { margin: 0; block-size: 100%; }
 body {
   background: var(--bg); color: var(--fg);
   font: 16px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", "Noto Sans Arabic", "Noto Sans CJK JP", sans-serif;
-  transition: background-color 0.8s ease, color 0.8s ease;
 }
 [hidden] { display: none !important; }
 
@@ -67,6 +71,14 @@ body {
   padding: 16px clamp(24px, 5vw, 80px); min-block-size: 0;
 }
 .cover-col { display: flex; flex-direction: column; align-items: center; gap: 12px; min-inline-size: 0; }
+/* Cover and video share one place: the video fades in on the cover once it had time to start. */
+.art { display: grid; grid-template-columns: 100%; place-items: center; inline-size: 100%; }
+.art > * { grid-area: 1 / 1; }
+.video:not(.shown) { opacity: 0; visibility: hidden; }
+.video.shown { transition: opacity 0.35s ease 0.8s, visibility 0s 0.8s; }
+.cover.replaced { opacity: 0; transition: opacity 0.35s ease 0.9s; }
+/* Behind the page's content: the new cover comes in over the old one. */
+.cover-leaving { position: fixed; z-index: -1; object-fit: cover; border-radius: 16px; pointer-events: none; }
 .cover {
   inline-size: min(100%, 460px); block-size: auto; aspect-ratio: 1; object-fit: cover; border-radius: 16px;
   box-shadow: 0 24px 60px rgb(0 0 0 / 0.35);
@@ -97,13 +109,14 @@ body {
 }
 .lyrics::-webkit-scrollbar { display: none; }
 .line {
-  margin: 0 0 22px; font-size: clamp(22px, 2.6vw, 34px); font-weight: 800; line-height: 1.2; color: var(--dim);
-  transition: color 0.3s ease, transform 0.3s ease;
+  margin: 0 0 22px; font-size: clamp(22px, 2.6vw, 34px); font-weight: 800; line-height: 1.2;
+  --lit: 38%; color: color-mix(in srgb, var(--fg) var(--lit), transparent);
+  transition: --lit 0.3s ease, transform 0.3s ease;
 }
-.line.past { color: var(--past); }
-.line.current { color: var(--fg); transform: scale(1.03); }
+.line.past { --lit: 60%; }
+.line.current { --lit: 100%; transform: scale(1.03); }
 .lyrics.plain { padding-block: 24px; }
-.lyrics.plain .line { font-size: clamp(18px, 2vw, 24px); font-weight: 700; color: var(--fg); margin-block-end: 10px; }
+.lyrics.plain .line { font-size: clamp(18px, 2vw, 24px); font-weight: 700; --lit: 100%; margin-block-end: 10px; }
 .hint { margin: 0 0 18px; font-size: 13px; color: var(--past); }
 
 .notice { margin: 0; align-self: center; justify-self: center; padding: 24px; text-align: center; font-size: 20px; font-weight: 700; color: var(--past); }
@@ -179,7 +192,7 @@ body {
 }
 @media (prefers-reduced-motion: reduce) {
   .round-button.blink { animation: none; outline: 2px solid var(--fg); outline-offset: 2px; }
-  body, .line { transition: none; }
+  :root, .line { transition: none; }
   .marquee > span { animation: none; }
   .status.live::before { animation: none; }
 }

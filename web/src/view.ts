@@ -1,6 +1,7 @@
 import { deezerUrl, type LiveTrack, type LyricsResult } from '../../src/shared/live';
 import { formatTime } from './sync';
 import { applyMarquee } from './marquee';
+import { createCover, largeCover } from './cover';
 import type { T } from './i18n';
 import { readChoice, saveChoice, themeColors, THEME_CHOICES, type ThemeChoice } from './theme';
 import type { Mode } from './music';
@@ -55,6 +56,7 @@ export function createView(t: T) {
   const viewers = byId('viewers');
   const page = document.querySelector('.page') as HTMLElement;
   const video = byId('video');
+  const bigCover = createCover(cover, video, lyricsBox);
   const musicNote = byId('music-note');
   const choiceBox = byId('choice');
   const musicControls = byId('music-controls');
@@ -67,7 +69,7 @@ export function createView(t: T) {
   let currentLine = -2;
   let reconnecting = false;
   let shownStatus: Status = 'loading';
-  let preparedCover: HTMLImageElement | null = null;
+  let preparedCover = '';
 
   const storage = (() => { try { return localStorage; } catch { return null; } })();
   let choice: ThemeChoice = readChoice(storage);
@@ -144,8 +146,9 @@ export function createView(t: T) {
     const showVideo = mode === 'music' && videoFound === true;
     choiceBox.hidden = mode !== 'choice';
     lyricsBox.hidden = mode === 'choice';
-    video.hidden = !showVideo;
-    cover.hidden = showVideo;
+    video.hidden = mode !== 'music';
+    video.classList.toggle('shown', showVideo);
+    cover.classList.toggle('replaced', showVideo);
     page.classList.toggle('video-shown', showVideo);
     musicNote.hidden = !(mode === 'music' && videoFound === false);
     musicControls.hidden = !playing || mode === 'choice';
@@ -233,11 +236,17 @@ export function createView(t: T) {
     },
     /** The browser keeps the next cover in its cache: it shows at once when the track starts. */
     prepareCover(src: string) {
-      if (preparedCover?.src !== src) (preparedCover = new Image()).src = src;
+      if (preparedCover === src) return;
+      preparedCover = src;
+      new Image().src = largeCover(src);
+      // The small one gives the page its colour (see tint).
+      const small = new Image();
+      small.crossOrigin = 'anonymous';
+      small.src = src;
     },
     setTrack(track: LiveTrack) {
-      cover.src = miniCover.src = track.cover;
-      cover.alt = track.album;
+      void bigCover.show(track.cover, track.album);
+      miniCover.src = track.cover;
       const title = byId('title');
       const artists = byId('artists');
       textSpan(title).textContent = track.title;
@@ -255,6 +264,8 @@ export function createView(t: T) {
       if (mode === 'music') {
         videoFound = null;
         renderMusic();
+        // Drawn hidden now: an answer fetched ahead shows the video again at once, and it must still fade in.
+        void video.offsetWidth;
       }
       this.setLyrics(null);
     },
