@@ -82,6 +82,39 @@ describe('audio slot', () => {
     expect(env.player.log.at(-1)).toBe('load vidB 0 true');
   });
 
+  test('started: only once the current track\'s own video plays', async () => {
+    const env = setup();
+    env.audio.load(track('A'), 0, true);
+    expect(env.audio.started()).toBe(false);
+    env.audio.enable();
+    await flush();
+    expect(env.audio.started()).toBe(true);
+    env.audio.load(track('B'), 0, true);
+    expect(env.audio.started()).toBe(false);
+    await flush();
+    env.player.st = 'buffering';
+    expect(env.audio.started()).toBe(false);
+    env.player.st = 'playing';
+    expect(env.audio.started()).toBe(true);
+  });
+
+  test('started: a video that stays blocked ends up showing, so it can be tapped', async () => {
+    const env = setup();
+    env.audio.load(track('A'), 0, true);
+    env.audio.enable();
+    await flush();
+    env.player.st = 'idle';
+    env.audio.reportBlocked();
+    // The cover stays while the muted video gets its chance.
+    expect(env.audio.started()).toBe(false);
+    env.clock.now += 5_001;
+    expect(env.audio.started()).toBe(true);
+    env.audio.load(track('B'), 0, true);
+    await flush();
+    env.player.st = 'idle';
+    expect(env.audio.started()).toBe(false);
+  });
+
   test('stale answer is ignored', async () => {
     let releaseA: (v: { videoId: string }) => void = () => undefined;
     const created: string[] = [];

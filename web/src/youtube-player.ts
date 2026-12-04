@@ -9,13 +9,15 @@ interface YTPlayer {
   pauseVideo(): void;
   mute(): void;
   unMute(): void;
+  /** Not in the documentation, but the only way to turn captions off. */
+  unloadModule?(name: string): void;
   getCurrentTime(): number;
   getDuration(): number;
   destroy(): void;
 }
 interface YTNamespace {
   Player: new (el: HTMLIFrameElement, opts: {
-    events: { onReady(): void; onStateChange(e: { data: number }): void; onError(e: { data: number }): void };
+    events: { onReady(): void; onStateChange(e: { data: number }): void; onApiChange(): void; onError(e: { data: number }): void };
   }) => YTPlayer;
 }
 declare global {
@@ -90,9 +92,14 @@ export async function loadYouTubePlayer(
         events.blocked();
       }, BLOCK_CHECK_MS);
     };
+    // YouTube shows captions by itself to some viewers; the page already has the lyrics. Asked when the captions
+    // load and when a video starts: either one can come before the player listens.
+    const captionsOff = () => yt.unloadModule?.('captions');
     const player: VideoPlayer = {
       load(videoId, startSec, play) {
         wantPlay = play;
+        // Until YouTube speaks of the new video: what it said was about the previous one.
+        state = -1;
         if (play) {
           yt.loadVideoById({ videoId, startSeconds: startSec });
           checkBlocked();
@@ -135,7 +142,11 @@ export async function loadYouTubePlayer(
           }
           resolve(player);
         },
-        onStateChange: (e) => { state = e.data; },
+        onStateChange: (e) => {
+          state = e.data;
+          if (state === PLAYING) captionsOff();
+        },
+        onApiChange: captionsOff,
         onError: (e) => events.error(e.data),
       },
     });

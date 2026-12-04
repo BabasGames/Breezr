@@ -56,15 +56,16 @@ export function createView(t: T) {
   const viewers = byId('viewers');
   const page = document.querySelector('.page') as HTMLElement;
   const video = byId('video');
-  const bigCover = createCover(cover, video, lyricsBox);
+  const frame = byId('frame');
+  const bigCover = createCover(frame, cover, lyricsBox);
   const musicNote = byId('music-note');
   const choiceBox = byId('choice');
   const musicControls = byId('music-controls');
   const muteButton = byId<HTMLButtonElement>('mute-button');
   const videoButton = byId<HTMLButtonElement>('video-button');
   let mode: Mode = 'choice';
-  // Music on: null while looking for the track's video, then whether there is one.
-  let videoFound: boolean | null = null;
+  // With music on: the track's video is being found or loaded, plays, or does not exist.
+  let videoState: 'waiting' | 'playing' | 'none' = 'waiting';
   let lines: HTMLElement[] = [];
   let currentLine = -2;
   let reconnecting = false;
@@ -143,14 +144,14 @@ export function createView(t: T) {
   /** Cover or video, choice or lyrics, and the controls: all from the mode and what is known of the video. */
   function renderMusic() {
     const playing = shownStatus === 'live' || shownStatus === 'paused';
-    const showVideo = mode === 'music' && videoFound === true;
+    const showVideo = mode === 'music' && videoState === 'playing';
     choiceBox.hidden = mode !== 'choice';
     lyricsBox.hidden = mode === 'choice';
     video.hidden = mode !== 'music';
-    video.classList.toggle('shown', showVideo);
-    cover.classList.toggle('replaced', showVideo);
-    page.classList.toggle('video-shown', showVideo);
-    musicNote.hidden = !(mode === 'music' && videoFound === false);
+    frame.classList.toggle('filled', showVideo);
+    // For as long as videos play, not only once each one shows: the bar would jump at every track.
+    page.classList.toggle('video-shown', mode === 'music' && videoState !== 'none');
+    musicNote.hidden = !(mode === 'music' && videoState === 'none');
     musicControls.hidden = !playing || mode === 'choice';
     muteButton.hidden = mode !== 'music';
     videoButton.setAttribute('aria-pressed', String(mode === 'music'));
@@ -194,17 +195,23 @@ export function createView(t: T) {
 
   return {
     setMode(next: Mode) {
-      if (next === 'music' && mode !== 'music') videoFound = null;
+      if (next === 'music' && mode !== 'music') videoState = 'waiting';
       mode = next;
       renderMusic();
     },
     setMusicUnavailable(on: boolean) {
-      videoFound = !on;
+      videoState = on ? 'none' : 'waiting';
+      renderMusic();
+    },
+    /** The video plays: the frame opens to it, once the cover is in place. Asked again and again until then. */
+    showVideo() {
+      if (videoState !== 'waiting' || bigCover.moving()) return;
+      videoState = 'playing';
       renderMusic();
     },
     /** The player takes the video's own shape (square covers, wide clips); 16:9 when unknown. */
     setVideoShape(ratio = 16 / 9) {
-      video.style.setProperty('--ratio', String(ratio));
+      frame.style.setProperty('--ratio', String(ratio));
     },
     /** `blocked`: the browser kept the sound off; the button blinks until the viewer taps it. */
     setMuted(muted: boolean, blocked: boolean) {
@@ -260,12 +267,10 @@ export function createView(t: T) {
       progress.hidden = track.duration === 0;
       total.textContent = formatTime(track.duration);
       tint(track.cover);
-      // A new track: its video is looked up again, the cover shows meanwhile.
+      // A new track: the cover shows until its own video plays.
       if (mode === 'music') {
-        videoFound = null;
+        videoState = 'waiting';
         renderMusic();
-        // Drawn hidden now: an answer fetched ahead shows the video again at once, and it must still fade in.
-        void video.offsetWidth;
       }
       this.setLyrics(null);
     },

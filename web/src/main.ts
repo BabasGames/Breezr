@@ -177,6 +177,7 @@ async function start() {
     follow();
     const playing = current();
     if (playing) audio.sync(playing.position, playing.state.playing);
+    if (audio.started()) view.showVideo();
   }, 250);
 }
 

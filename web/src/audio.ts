@@ -31,6 +31,7 @@ const COMMAND_COOLDOWN_MS = 3000;
 const END_MARGIN_MS = 500;
 // A drift must show on this many ticks in a row before a seek: one late tick right after a seek is noise.
 const DRIFT_TICKS = 2;
+const STUCK_SHOW_MS = 5000;
 
 /**
  * Plays the track's YouTube video in step with the owner's playback, once the viewer turned music on.
@@ -62,6 +63,8 @@ export function createAudio(deps: {
   let lastCommandAt = -Infinity;
   let driftTicks = 0;
   let muted = false;
+  // Since when the browser (or the network) has kept this video from starting, if it has.
+  let stuckAt: number | null = null;
 
   const command = (fn: () => void) => {
     lastCommandAt = now();
@@ -77,6 +80,7 @@ export function createAudio(deps: {
   async function start(forTrack: LiveTrack) {
     const mine = ++request;
     videoId = null;
+    stuckAt = null;
     // The previous song must not go on under the next one while its video is looked up.
     player?.pause();
     if (forTrack.duration === 0) {
@@ -199,6 +203,7 @@ export function createAudio(deps: {
     /** The browser refused sound: the player went on muted, the viewer can turn sound on. */
     reportBlocked() {
       muted = true;
+      stuckAt = now();
       player?.mute();
       deps.onMuted(true, true);
     },
@@ -209,6 +214,15 @@ export function createAudio(deps: {
       videoId = null;
       player?.pause();
       deps.onUnavailable(true);
+    },
+
+    /**
+     * There is something to see: the current track's video really plays. One that still does not, muted, after a
+     * while shows too: the viewer may have to tap it (phones saving battery).
+     */
+    started(): boolean {
+      if (!enabled || !player || !videoId || loaded !== videoId) return false;
+      return player.state() === 'playing' || (stuckAt !== null && now() - stuckAt > STUCK_SHOW_MS);
     },
 
     /** What the viewer hears, when a video plays; lyrics follow it. */

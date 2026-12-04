@@ -1,6 +1,7 @@
 /* Typed, so that a track change slides every colour of the page from the old cover's to the new one's. */
 @property --bg { syntax: "<color>"; inherits: true; initial-value: #1b1622; }
 @property --fg { syntax: "<color>"; inherits: true; initial-value: #fbf8ff; }
+@property --shape { syntax: "<number>"; inherits: false; initial-value: 1; }
 /* How bright a lyrics line is. Animated instead of its colour, which would lag behind the page's. */
 @property --lit { syntax: "<percentage>"; inherits: false; initial-value: 38%; }
 :root {
@@ -71,26 +72,27 @@ body {
   padding: 16px clamp(24px, 5vw, 80px); min-block-size: 0;
 }
 .cover-col { display: flex; flex-direction: column; align-items: center; gap: 12px; min-inline-size: 0; }
-/* Cover and video share one place: the video fades in on the cover once it had time to start. */
-.art { display: grid; grid-template-columns: 100%; place-items: center; inline-size: 100%; }
-.art > * { grid-area: 1 / 1; }
-.video:not(.shown) { opacity: 0; visibility: hidden; }
-.video.shown { transition: opacity 0.35s ease 1s, visibility 0s 1s; }
-.cover.replaced { opacity: 0; transition: opacity 0.35s ease 1.1s; }
-.cover-leaving {
-  position: fixed; object-fit: cover; border-radius: 16px; pointer-events: none; box-shadow: 0 24px 60px rgb(0 0 0 / 0.35);
+/* One frame for the cover and the video. Square for the cover; once the video plays (.filled) it stretches to the
+   video's shape and the cover fades away from over it. The video waits under the cover: there is never a gap
+   between the two. */
+.art { --tallest: 460px; container-type: inline-size; inline-size: 100%; display: grid; place-items: center; }
+.frame, .cover-leaving { border-radius: 16px; box-shadow: 0 24px 60px rgb(0 0 0 / 0.35); }
+.frame {
+  --shape: 1; position: relative; overflow: hidden;
+  inline-size: min(100cqi, 640px, var(--tallest) * var(--shape)); aspect-ratio: var(--shape);
 }
-.cover {
-  inline-size: min(100%, 460px); block-size: auto; aspect-ratio: 1; object-fit: cover; border-radius: 16px;
-  box-shadow: 0 24px 60px rgb(0 0 0 / 0.35);
-}
+.frame.filled { --shape: var(--ratio, 1.778); transition: --shape 0.5s cubic-bezier(0.3, 0, 0.2, 1); }
+.cover { display: block; position: relative; z-index: 1; inline-size: 100%; block-size: 100%; object-fit: cover; }
+.filled .cover { opacity: 0; visibility: hidden; transition: opacity 0.35s ease 0.35s, visibility 0s 0.7s; }
+/* Always at its final size, centred: the player is not resized while the frame stretches. */
 .video {
-  /* The video's own shape (--ratio), within the cover's height. YouTube wants at least 200px. */
-  --tallest: 460px;
-  inline-size: max(200px, min(100%, 640px, var(--tallest) * var(--ratio, 1.778))); aspect-ratio: var(--ratio, 1.778); border-radius: 16px; overflow: hidden; background: #000;
-  box-shadow: 0 24px 60px rgb(0 0 0 / 0.35);
+  position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); background: #000;
+  inline-size: min(100cqi, 640px, var(--tallest) * var(--ratio, 1.778)); aspect-ratio: var(--ratio, 1.778);
 }
+/* Away from the frame's edges while it waits, or its black shows there as a thin line. */
+.frame:not(.filled) .video { transform: translate(-50%, -50%) scale(0.6); }
 .video iframe { display: block; inline-size: 100%; block-size: 100%; border: 0; }
+.cover-leaving { position: fixed; object-fit: cover; pointer-events: none; }
 .music-note { margin: 0; font-size: 13px; color: var(--past); text-align: center; }
 /* The first choice takes the lyrics' place until the viewer picks. */
 .choice { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; }
@@ -173,13 +175,13 @@ body {
     padding-block-start: 14px; min-block-size: 0; overflow: hidden;
   }
   .cover-col { flex: none; }
-  .cover { inline-size: min(56vw, 240px, 28dvh); }
+  /* Its height never changes, so the lyrics below do not move. */
+  .art { --tallest: clamp(200px, 28dvh, 240px); block-size: var(--tallest); }
   .lyrics { flex: 1; min-block-size: 0; block-size: auto; max-block-size: none; padding-block: 14dvh; }
   /* The big cover is right above: a second, small one in the bar would only repeat it. When the video
      takes the cover's place, the small one comes back. */
   .mini-cover { display: none; }
   .page.video-shown .mini-cover { display: block; }
-  .video { --tallest: max(200px, 28dvh); }
   .choice { flex: 1; }
   /* Phone: title and artist on the left, play/pause opposite them, the progress bar full width below. */
   .bar { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "who state" "progress progress" "side side"; gap: 8px 14px; padding: 10px 16px; }
@@ -193,7 +195,7 @@ body {
 }
 @media (prefers-reduced-motion: reduce) {
   .round-button.blink { animation: none; outline: 2px solid var(--fg); outline-offset: 2px; }
-  :root, .line { transition: none; }
+  :root, .line, .frame.filled, .filled .cover { transition: none; }
   .marquee > span { animation: none; }
   .status.live::before { animation: none; }
 }
