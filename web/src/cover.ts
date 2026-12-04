@@ -1,6 +1,8 @@
-const SLIDE_MS = 900;
-// Slow at both ends: the covers must be seen moving, not only fading.
-const SLIDE = { duration: SLIDE_MS, easing: 'cubic-bezier(0.5, 0, 0.2, 1)' };
+// The old cover is shoved off the screen in one go; the new one follows close behind and settles.
+const PUSH = { duration: 600, easing: 'cubic-bezier(0.45, 0, 0.35, 1)', fill: 'forwards' } as const;
+const ARRIVE = { duration: 750, delay: 150, easing: 'cubic-bezier(0.2, 0.7, 0.2, 1)', fill: 'backwards' } as const;
+// Past the edge, shadow included.
+const OFF_SCREEN_PX = 80;
 
 type Box = Pick<DOMRect, 'left' | 'right' | 'width'>;
 
@@ -8,6 +10,11 @@ type Box = Pick<DOMRect, 'left' | 'right' | 'width'>;
 export function slideFrom(art: Box, lyrics: Box, rtl: boolean): number {
   const gap = rtl ? art.left - lyrics.right : lyrics.left - art.right;
   return (rtl ? -1 : 1) * Math.max(gap, art.width * 0.7);
+}
+
+/** How far the old cover goes: fully out of the screen, on the side away from the lyrics. */
+export function pushOut(art: Box, screenWidth: number, rtl: boolean): number {
+  return rtl ? screenWidth - art.left + OFF_SCREEN_PX : -(art.right + OFF_SCREEN_PX);
 }
 
 /** Breezr publishes small covers; Deezer serves any size. */
@@ -28,7 +35,7 @@ export function createCover(cover: HTMLImageElement, video: HTMLElement, lyrics:
   /** A copy of what is on screen goes: the video player itself is already loading the next one. */
   function slideAway(from: Element): number {
     const rect = from.getBoundingClientRect();
-    const distance = slideFrom(cover.getBoundingClientRect(), lyrics.getBoundingClientRect(), document.documentElement.dir === 'rtl');
+    const rtl = document.documentElement.dir === 'rtl';
     const ghost = new Image();
     ghost.src = cover.src;
     ghost.alt = '';
@@ -38,9 +45,8 @@ export function createCover(cover: HTMLImageElement, video: HTMLElement, lyrics:
     document.body.prepend(ghost);
     leaving?.remove();
     leaving = ghost;
-    ghost.animate([{ opacity: 1, transform: 'none' }, { opacity: 1, offset: 0.3 }, { opacity: 0, transform: `translateX(${-distance}px)` }], { ...SLIDE, fill: 'forwards' })
-      .onfinish = () => ghost.remove();
-    return distance;
+    ghost.animate([{ transform: 'none' }, { transform: `translateX(${pushOut(rect, innerWidth, rtl)}px)` }], PUSH).onfinish = () => ghost.remove();
+    return slideFrom(cover.getBoundingClientRect(), lyrics.getBoundingClientRect(), rtl);
   }
 
   return {
@@ -60,7 +66,7 @@ export function createCover(cover: HTMLImageElement, video: HTMLElement, lyrics:
       cover.alt = alt;
       cover.style.visibility = '';
       if (distance !== 0) {
-        entering = cover.animate([{ opacity: 0, transform: `translateX(${distance}px)` }, { opacity: 1, offset: 0.5 }, { opacity: 1, transform: 'none' }], SLIDE);
+        entering = cover.animate([{ opacity: 0, transform: `translateX(${distance}px)` }, { opacity: 1, offset: 0.5 }, { opacity: 1, transform: 'none' }], ARRIVE);
       }
     },
   };

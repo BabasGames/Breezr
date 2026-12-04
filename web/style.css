@@ -77,7 +77,9 @@ body {
 .video:not(.shown) { opacity: 0; visibility: hidden; }
 .video.shown { transition: opacity 0.35s ease 1s, visibility 0s 1s; }
 .cover.replaced { opacity: 0; transition: opacity 0.35s ease 1.1s; }
-.cover-leaving { position: fixed; object-fit: cover; border-radius: 16px; pointer-events: none; }
+.cover-leaving {
+  position: fixed; object-fit: cover; border-radius: 16px; pointer-events: none; box-shadow: 0 24px 60px rgb(0 0 0 / 0.35);
+}
 .cover {
   inline-size: min(100%, 460px); block-size: auto; aspect-ratio: 1; object-fit: cover; border-radius: 16px;
   box-shadow: 0 24px 60px rgb(0 0 0 / 0.35);
