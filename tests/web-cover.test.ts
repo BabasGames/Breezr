@@ -5,14 +5,17 @@ const box = (left: number, width: number) => ({ left, right: left + width, width
 
 describe('cover change', () => {
   test('the new cover comes from the edge of the lyrics', () => {
-    expect(slideFrom(box(195, 460), box(865, 675), false)).toBe(210);
+    expect(slideFrom(box(100, 460), box(1000, 675), false)).toBe(440);
+  });
+  test('never from so close that the move would not show', () => {
+    expect(slideFrom(box(195, 460), box(700, 675), false)).toBeCloseTo(322);
   });
   test('right-to-left page: lyrics on the left, mirrored', () => {
-    expect(slideFrom(box(1000, 460), box(100, 675), true)).toBe(-225);
+    expect(slideFrom(box(1200, 460), box(100, 675), true)).toBe(-425);
   });
-  test('phone: lyrics are below, the cover comes from half its width away', () => {
-    expect(slideFrom(box(86, 218), box(24, 342), false)).toBe(109);
-    expect(slideFrom(box(86, 218), box(24, 342), true)).toBe(-109);
+  test('phone: the lyrics are below', () => {
+    expect(slideFrom(box(86, 200), box(24, 342), false)).toBeCloseTo(140);
+    expect(slideFrom(box(86, 200), box(24, 342), true)).toBeCloseTo(-140);
   });
   test('large version of a Deezer cover', () => {
     expect(largeCover('https://e-cdns-images.dzcdn.net/images/cover/abc/256x256-000000-80-0-0.jpg'))
