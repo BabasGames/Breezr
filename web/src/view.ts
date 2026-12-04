@@ -199,6 +199,10 @@ export function createView(t: T) {
       videoFound = !on;
       renderMusic();
     },
+    /** The player takes the video's own shape (square covers, wide clips); 16:9 when unknown. */
+    setVideoShape(ratio = 16 / 9) {
+      video.style.setProperty('--ratio', String(ratio));
+    },
     /** `blocked`: the browser kept the sound off; the button blinks until the viewer taps it. */
     setMuted(muted: boolean, blocked: boolean) {
       muteButton.classList.toggle('muted', muted);

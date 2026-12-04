@@ -36,7 +36,7 @@ async function start() {
 
   // Only asked once the viewer turned music on. A busy or throttled server (429, 503) gets one more try a few
   // seconds later; then, as for "no key" or "no quota left", the track plays without music.
-  async function trackVideo(forTrack: string, retry = true): Promise<{ videoId: string } | null> {
+  async function trackVideo(forTrack: string, retry = true): Promise<{ videoId: string; ratio?: number } | null> {
     try {
       const res = await fetch(`/api/live/${id}/video?track=${encodeURIComponent(forTrack)}`);
       if ((res.status === 429 || res.status === 503) && retry) {
@@ -44,15 +44,19 @@ async function start() {
         return forTrack === trackId || forTrack === live?.state.next?.id ? trackVideo(forTrack, false) : null;
       }
       if (!res.ok) return null;
-      const body = (await res.json()) as { videoId?: unknown };
-      return typeof body.videoId === 'string' ? { videoId: body.videoId } : null;
+      const body = (await res.json()) as { videoId?: unknown; ratio?: number };
+      return typeof body.videoId === 'string' ? { videoId: body.videoId, ratio: body.ratio } : null;
     } catch {
       return null;
     }
   }
   const videosAhead = createAhead((forTrack) => trackVideo(forTrack));
   const audio = createAudio({
-    trackVideo: videosAhead.take,
+    trackVideo: async (forTrack) => {
+      const video = await videosAhead.take(forTrack);
+      if (video && forTrack === trackId) view.setVideoShape(video.ratio);
+      return video;
+    },
     player: (first) => loadYouTubePlayer(document.getElementById('video') as HTMLElement, first, {
       error: (code) => audio.reportError(code),
       blocked: () => audio.reportBlocked(),

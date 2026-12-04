@@ -3,9 +3,10 @@ import {
   bareTitle, isTopicChannelOf, normalizeName, parseIsoDuration, pickOfficial, pickTopic, type Pick, type TrackQuery, type YtVideo,
 } from './youtube-pick';
 
-export type VideoAnswer = { status: 'found'; videoId: string; kind: 'clip' | 'audio' } | { status: 'none' } | { status: 'unavailable' };
+export type VideoAnswer = ({ status: 'found' } & Pick) | { status: 'none' } | { status: 'unavailable' };
 
-interface TrackEntry { videoId: string | null; kind?: 'clip' | 'audio'; fetchedAt: number; usedAt: number }
+/** `ratio`: null when YouTube does not know it, missing on entries saved before it was asked for. */
+interface TrackEntry { videoId: string | null; kind?: 'clip' | 'audio'; ratio?: number | null; fetchedAt: number; usedAt: number }
 interface TopicEntry { channelId: string | null; fetchedAt: number; usedAt: number }
 interface CacheFile { tracks: Record<string, TrackEntry>; topics: Record<string, TopicEntry> }
 
@@ -25,6 +26,15 @@ const MAX_RESULTS = '10';
 const cacheKey = (q: TrackQuery) => [q.trackId, normalizeName(q.artist), normalizeName(bareTitle(q.title)), q.durationSec].join('|');
 
 class Unavailable extends Error {}
+
+/** YouTube gives the size of an embed that fits in the box asked for: its shape is the video's. */
+function shapeOf(player: Record<string, unknown> | undefined): number | undefined {
+  const ratio = Number(player?.embedWidth) / Number(player?.embedHeight);
+  return Number.isFinite(ratio) && ratio > 0 ? Math.round(ratio * 1000) / 1000 : undefined;
+}
+
+const found = (videoId: string, entry: TrackEntry): VideoAnswer =>
+  ({ status: 'found', videoId, kind: entry.kind ?? 'audio', ratio: entry.ratio ?? undefined });
 
 /** The day YouTube counts quota in: it resets at midnight in California. */
 const quotaDay = (t: number) => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Los_Angeles' }).format(t);
@@ -102,7 +112,9 @@ export function createVideoService(opts: {
 
   async function videos(ids: string[], priority: boolean): Promise<YtVideo[]> {
     if (ids.length === 0) return [];
-    const body = await call('videos', { part: 'contentDetails,status,snippet', id: ids.join(',') }, VIDEOS_UNITS, priority);
+    const body = await call('videos', {
+      part: 'contentDetails,status,snippet,player', id: ids.join(','), maxWidth: '1000', maxHeight: '1000',
+    }, VIDEOS_UNITS, priority);
     const items = Array.isArray(body.items) ? body.items as Record<string, Record<string, unknown>>[] : [];
     return items.map((item) => ({
       id: String(item.id),
@@ -111,6 +123,7 @@ export function createVideoService(opts: {
       channelTitle: String(item.snippet?.channelTitle ?? ''),
       title: String(item.snippet?.title ?? ''),
       description: String(item.snippet?.description ?? ''),
+      ratio: shapeOf(item.player),
     }));
   }
 
@@ -145,29 +158,33 @@ export function createVideoService(opts: {
     return pickTopic(await searchVideos({ q: title, channelId }, priority), q);
   }
 
-  /** A known video older than 30 days: one cheap check that it is still there and embeddable. */
-  async function stillThere(videoId: string, priority: boolean): Promise<boolean> {
+  /** A known video, checked for one unit: still there and embeddable, or null. */
+  async function recheck(videoId: string, priority: boolean): Promise<YtVideo | null> {
     const [video] = await videos([videoId], priority);
-    return video?.id === videoId && video.embeddable;
+    return video?.id === videoId && video.embeddable ? video : null;
   }
 
   async function resolve(q: TrackQuery, key: string, mayPay: (() => boolean) | undefined, priority: boolean): Promise<VideoAnswer> {
     const known = cache.tracks[key];
     try {
-      if (known?.videoId && now() - known.fetchedAt > KEEP_MS && await stillThere(known.videoId, priority)) {
+      const video = known?.videoId ? await recheck(known.videoId, priority) : null;
+      if (video) {
         known.fetchedAt = known.usedAt = now();
+        known.ratio = video.ratio ?? null;
         await persist();
-        return { status: 'found', videoId: known.videoId, kind: known.kind ?? 'audio' };
+        return found(video.id, known);
       }
       // A full search costs 100 to 300 units: the caller decides whether this requester may spend them.
       if (mayPay && !mayPay()) return { status: 'unavailable' };
       const pick = await search(q, priority);
-      cache.tracks[key] = { videoId: pick?.videoId ?? null, kind: pick?.kind, fetchedAt: now(), usedAt: now() };
+      cache.tracks[key] = { videoId: pick?.videoId ?? null, kind: pick?.kind, ratio: pick?.ratio ?? null, fetchedAt: now(), usedAt: now() };
       // Saved before answering: a restart right after a paid search must not pay for it again.
       await persist();
       return pick ? { status: 'found', ...pick } : { status: 'none' };
     } catch (e) {
       if (!(e instanceof Unavailable)) log('youtube: lookup failed');
+      // Only its shape was missing: the video plays all the same.
+      if (known?.videoId && now() - known.fetchedAt <= KEEP_MS) return found(known.videoId, known);
       return { status: 'unavailable' };
     }
   }
@@ -228,13 +245,13 @@ export function createVideoService(opts: {
       const known = cache.tracks[key];
       if (known) {
         const age = now() - known.fetchedAt;
-        if (known.videoId && age <= KEEP_MS) {
+        if (known.videoId && age <= KEEP_MS && known.ratio !== undefined) {
           // Day precision is enough for the 30-day cleanup: save the date at most once a day.
           if (now() - known.usedAt > DAY_MS) {
             known.usedAt = now();
             void persist();
           }
-          return { status: 'found', videoId: known.videoId, kind: known.kind ?? 'audio' };
+          return found(known.videoId, known);
         }
         if (!known.videoId && age <= RETRY_NONE_MS) return { status: 'none' };
       }

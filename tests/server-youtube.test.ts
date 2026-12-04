@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
-import { mkdtempSync, readFileSync, rmSync } from 'fs';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'fs';
 import { tmpdir } from 'os';
 import { join } from 'path';
 import { createVideoService } from '../server/src/youtube';
@@ -23,6 +23,7 @@ const iso = (sec: number) => `PT${Math.floor(sec / 60)}M${sec % 60}S`;
 const asItem = (v: YtVideo) => ({
   id: v.id, contentDetails: { duration: iso(v.durationSec) }, status: { embeddable: v.embeddable },
   snippet: { channelTitle: v.channelTitle, title: v.title, description: v.description },
+  ...(v.ratio ? { player: { embedWidth: String(Math.round(1000 * v.ratio)), embedHeight: '1000' } } : {}),
 });
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status });
 
@@ -95,6 +96,34 @@ describe('video lookup', () => {
     const before = yt.calls.length;
     expect(await s.lookup(qLucky)).toEqual({ status: 'found', videoId: '5NV6Rdv1a3I', kind: 'audio' });
     expect(yt.calls.length).toBe(before);
+  });
+
+  test('the video\'s shape is found with it, and kept', async () => {
+    const yt = fakeYouTube({ videos: (ids) => all.filter((v) => ids.includes(v.id)).map((v) => ({ ...v, ratio: 1 })) });
+    const s = service(yt, { now: T0 });
+    const square = { status: 'found', videoId: '5NV6Rdv1a3I', kind: 'audio', ratio: 1 } as const;
+    expect(await s.lookup(qLucky)).toEqual(square);
+    expect(await s.lookup(qLucky)).toEqual(square);
+    expect(yt.calls.length).toBe(2);
+  });
+
+  test('a video cached before shapes were kept: asked once, for one unit, and still played without quota', async () => {
+    await service(fakeYouTube(), { now: T0 }).lookup(qLucky);
+    const old = JSON.parse(readFileSync(file, 'utf-8'));
+    for (const entry of Object.values(old.tracks) as { ratio?: unknown }[]) delete entry.ratio;
+    writeFileSync(file, JSON.stringify(old));
+
+    const broke = service(fakeYouTube({ fail: json({}, 500) }), { now: T0 });
+    await broke.load();
+    expect(await broke.lookup(qLucky, () => false)).toEqual({ status: 'found', videoId: '5NV6Rdv1a3I', kind: 'audio' });
+
+    const yt = fakeYouTube({ videos: (ids) => all.filter((v) => ids.includes(v.id)).map((v) => ({ ...v, ratio: 1 })) });
+    const s = service(yt, { now: T0 });
+    await s.load();
+    expect((await s.lookup(qLucky, () => false) as { ratio?: number }).ratio).toBe(1);
+    await s.lookup(qLucky);
+    expect(yt.calls).toEqual(['videos::5NV6Rdv1a3I']);
+    expect(s.unitsToday()).toBe(1);
   });
 
   test('30-day refresh: one videos.list on the known id, a new search if it is gone', async () => {

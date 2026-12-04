@@ -72,7 +72,9 @@ body {
   box-shadow: 0 24px 60px rgb(0 0 0 / 0.35);
 }
 .video {
-  inline-size: min(100%, 640px); aspect-ratio: 16 / 9; border-radius: 16px; overflow: hidden; background: #000;
+  /* The video's own shape (--ratio), within the cover's height. YouTube wants at least 200px. */
+  --tallest: 460px;
+  inline-size: max(200px, min(100%, 640px, var(--tallest) * var(--ratio, 1.778))); aspect-ratio: var(--ratio, 1.778); border-radius: 16px; overflow: hidden; background: #000;
   box-shadow: 0 24px 60px rgb(0 0 0 / 0.35);
 }
 .video iframe { display: block; inline-size: 100%; block-size: 100%; border: 0; }
@@ -163,7 +165,7 @@ body {
      takes the cover's place, the small one comes back. */
   .mini-cover { display: none; }
   .page.video-shown .mini-cover { display: block; }
-  .video { inline-size: 100%; }
+  .video { --tallest: max(200px, 28dvh); }
   .choice { flex: 1; }
   /* Phone: title and artist on the left, play/pause opposite them, the progress bar full width below. */
   .bar { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "who state" "progress progress" "side side"; gap: 8px 14px; padding: 10px 16px; }

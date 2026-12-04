@@ -1,9 +1,13 @@
 // Which YouTube video plays a Deezer track: pure rules, fed with what the YouTube Data API returns.
 
-export interface YtVideo { id: string; durationSec: number; embeddable: boolean; channelTitle: string; title: string; description: string }
+export interface YtVideo {
+  id: string; durationSec: number; embeddable: boolean; channelTitle: string; title: string; description: string;
+  /** Width over height, when YouTube knows it. */
+  ratio?: number;
+}
 /** `artist` is the main artist only (see `mainArtist`). */
 export interface TrackQuery { trackId: string; artist: string; title: string; durationSec: number }
-export type Pick = { videoId: string; kind: 'clip' | 'audio' };
+export type Pick = { videoId: string; kind: 'clip' | 'audio'; ratio?: number };
 
 const CLIP_TOLERANCE_SEC = 2;
 const AUDIO_TOLERANCE_SEC = 3;
@@ -70,14 +74,14 @@ const near = (v: YtVideo, q: TrackQuery, tolerance: number) => Math.abs(v.durati
 export function pickOfficial(videos: YtVideo[], q: TrackQuery): Pick | null {
   const official = videos.filter((v) => v.embeddable && isArtistChannel(v.channelTitle, q.artist) && isSameSong(v.title, q.title));
   const clip = official.find((v) => !isAudioUpload(v) && near(v, q, CLIP_TOLERANCE_SEC));
-  if (clip) return { videoId: clip.id, kind: 'clip' };
+  if (clip) return { videoId: clip.id, kind: 'clip', ratio: clip.ratio };
   const audio = official.find((v) => isAudioUpload(v) && near(v, q, AUDIO_TOLERANCE_SEC));
-  return audio ? { videoId: audio.id, kind: 'audio' } : null;
+  return audio ? { videoId: audio.id, kind: 'audio', ratio: audio.ratio } : null;
 }
 
 /** From the artist's "- Topic" channel (YouTube Music): the auto-generated upload of the track at ±3 s. */
 export function pickTopic(videos: YtVideo[], q: TrackQuery): Pick | null {
   const audio = videos.find((v) => v.embeddable && isTopicChannelOf(v.channelTitle, q.artist) && v.description.startsWith(AUTO_GENERATED)
     && isSameSong(v.title, q.title) && near(v, q, AUDIO_TOLERANCE_SEC));
-  return audio ? { videoId: audio.id, kind: 'audio' } : null;
+  return audio ? { videoId: audio.id, kind: 'audio', ratio: audio.ratio } : null;
 }
