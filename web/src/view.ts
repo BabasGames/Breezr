@@ -1,4 +1,4 @@
-import type { LiveTrack, LyricsResult } from '../../src/shared/live';
+import { deezerUrl, type LiveTrack, type LyricsResult } from '../../src/shared/live';
 import { formatTime } from './sync';
 import { applyMarquee } from './marquee';
 import type { T } from './i18n';
@@ -44,6 +44,7 @@ export function createView(t: T) {
   const notice = byId('notice');
   const bar = byId('bar');
   const status = byId('status');
+  const deezerLink = byId<HTMLAnchorElement>('deezer-link');
   const cover = byId<HTMLImageElement>('cover');
   const miniCover = byId<HTMLImageElement>('mini-cover');
   const fill = byId('fill');
@@ -66,6 +67,7 @@ export function createView(t: T) {
   let currentLine = -2;
   let reconnecting = false;
   let shownStatus: Status = 'loading';
+  let preparedCover: HTMLImageElement | null = null;
 
   const storage = (() => { try { return localStorage; } catch { return null; } })();
   let choice: ThemeChoice = readChoice(storage);
@@ -152,6 +154,7 @@ export function createView(t: T) {
     label(videoButton, t(mode === 'music' ? 'musicOff' : 'musicOn'));
   }
 
+  deezerLink.textContent = t('openDeezer');
   byId('made-with').textContent = t('madeWith');
   byId('lyrics-by').textContent = t('lyricsBy');
   document.title = t('pageTitle');
@@ -170,7 +173,8 @@ export function createView(t: T) {
   function renderStatus() {
     const playing = shownStatus === 'live' || shownStatus === 'paused';
     stage.hidden = !playing;
-    bar.hidden = !playing;
+    // Without a track, the bar only keeps the credits.
+    bar.classList.toggle('empty', !playing);
     notice.textContent = reconnecting ? t('reconnecting')
       : shownStatus === 'idle' ? t('idle')
         : shownStatus === 'inactive' ? t('inactive')
@@ -223,6 +227,10 @@ export function createView(t: T) {
       reconnecting = on;
       renderStatus();
     },
+    /** The browser keeps the next cover in its cache: it shows at once when the track starts. */
+    prepareCover(src: string) {
+      if (preparedCover?.src !== src) (preparedCover = new Image()).src = src;
+    },
     setTrack(track: LiveTrack) {
       cover.src = miniCover.src = track.cover;
       cover.alt = track.album;
@@ -233,6 +241,9 @@ export function createView(t: T) {
       // After layout, once the new text has a width.
       requestAnimationFrame(() => { applyMarquee(title); applyMarquee(artists); });
       document.title = `${track.title} · ${track.artists}`;
+      const url = deezerUrl(track);
+      deezerLink.hidden = url === null;
+      if (url) deezerLink.href = url;
       progress.hidden = track.duration === 0;
       total.textContent = formatTime(track.duration);
       tint(track.cover);

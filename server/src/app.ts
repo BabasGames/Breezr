@@ -1,14 +1,15 @@
 import { readFile } from 'node:fs/promises';
 import { createServer, type IncomingMessage, type RequestListener, type Server, type ServerResponse } from 'node:http';
 import { extname, join, normalize, sep } from 'node:path';
-import { ID_PATTERN, validateLiveState, type LyricsResult } from '../../src/shared/live';
+import { ID_PATTERN, validateLiveState, type LiveState, type LyricsResult } from '../../src/shared/live';
 import { RateLimiter } from './rate-limit';
 import type { LiveStore, Snapshot } from './store';
 import type { LyricsQuery } from './lyrics';
 import { mainArtist, type TrackQuery } from './youtube-pick';
 import type { VideoAnswer } from './youtube';
 
-const MAX_BODY = 4096;
+// Room for two tracks (the current one and the next) with long titles in any script.
+const MAX_BODY = 8192;
 const SECRET_PATTERN = /^[A-Za-z0-9_-]{43}$/;
 const PING_MS = 25_000;
 const MAX_STREAMS = 10_000;
@@ -46,6 +47,9 @@ export interface LyricsSource { lookup(q: LyricsQuery): Promise<{ result: Lyrics
 export interface VideoSource { lookup(q: TrackQuery, mayPay?: () => boolean, priority?: boolean): Promise<VideoAnswer> }
 
 class BodyError extends Error {}
+
+/** The track a page may ask about: the one playing, or the next one once announced (to have it ready). */
+const trackOf = (state: LiveState, id: string) => [state.track, state.next].find((t) => t?.id === id);
 
 function send(res: ServerResponse, status: number, body?: unknown, headers: Record<string, string> = {}) {
   res.writeHead(status, { ...SECURITY_HEADERS, 'Cache-Control': 'no-store', ...headers, ...(body === undefined ? {} : { 'Content-Type': MIME['.json'] }) });
@@ -311,7 +315,7 @@ export function createApp(opts: {
   }
 
   /**
-   * Lyrics of the track a live link is playing, and only that: the server never relays free-form lookups to
+   * Lyrics of the track a live link is playing (or announced as next), and only that: the server never relays free-form lookups to
    * LRCLIB. Throttled per IP and capped in flight.
    */
   async function lyricsRoute(req: IncomingMessage, res: ServerResponse, id: string, url: URL) {
@@ -320,10 +324,10 @@ export function createApp(opts: {
     if (!wanted) return send(res, 400, { error: 'track needed' });
     const snap = store.get(id);
     if (snap.status !== 'live') return send(res, 404, snapshotBody(snap));
-    if (snap.state.track.id !== wanted) return send(res, 409, { error: 'not the current track' });
+    const track = trackOf(snap.state, wanted);
+    if (!track) return send(res, 409, { error: 'not the current track' });
     if (!lyricsLookups.take(clientIp(req))) return send(res, 429, { error: 'slow down' });
     if (lookupsInFlight >= MAX_LOOKUPS_IN_FLIGHT) return send(res, 503, { error: 'busy' });
-    const { track } = snap.state;
     lookupsInFlight++;
     try {
       // LRCLIB knows songs by their main artist: "Daft Punk, Pharrell Williams" → "Daft Punk".
@@ -338,7 +342,7 @@ export function createApp(opts: {
   }
 
   /**
-   * The YouTube video of the track a live link is playing, and only that one: asked by a page only once its
+   * The YouTube video of the track a live link is playing (or announced as next), and only that: asked by a page only once its
    * viewer chose to listen. 503 when there is no key or no quota left today.
    */
   async function videoRoute(req: IncomingMessage, res: ServerResponse, id: string, url: URL) {
@@ -346,8 +350,8 @@ export function createApp(opts: {
     if (!wanted) return send(res, 400, { error: 'track needed' });
     const snap = store.get(id);
     if (snap.status !== 'live') return send(res, 404, snapshotBody(snap));
-    if (snap.state.track.id !== wanted) return send(res, 409, { error: 'not the current track' });
-    const { track } = snap.state;
+    const track = trackOf(snap.state, wanted);
+    if (!track) return send(res, 409, { error: 'not the current track' });
     // Live radio has no fixed recording to find.
     if (track.duration === 0) return send(res, 200, { none: true });
     if (!videoLookups.take(clientIp(req))) return send(res, 429, { error: 'slow down' });

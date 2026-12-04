@@ -16,6 +16,7 @@ import { windowBackground } from '../shared/theme-model';
 import { createMemoryTrim } from './memory-trim';
 import { withTimeout } from './timeout';
 import { buildLiveState } from './live-link';
+import type { LiveTrack } from '../shared/live';
 import { liveLink } from './live-runtime';
 import { updateTrayPlayback } from './tray';
 import { sourceKey, type ThemeState } from './theme-state';
@@ -356,9 +357,17 @@ async function updateActivity(app: Electron.App, currentTimeChanged: boolean) {
       if (mediaType === 'song') coverType = 'cover';
       if (mediaType === 'episode') coverType = 'talk';
       const coverUrl = \`https://e-cdns-images.dzcdn.net/images/\${coverType}/\${cover}/256x256-000000-80-0-0.jpg\`;
+      // The song the queue plays next, with the same fields as above (for the live link).
+      const n = dzPlayer.getNextSong();
+      const next = n?.__TYPE__ === 'song' ? {
+        id: String(n.SNG_ID), title: n.SNG_TITLE + (n.VERSION ? ' ' + n.VERSION : ''),
+        artists: n.ARTISTS?.map(art => art.ART_NAME)?.join(', ') || n.ART_NAME || '', album: n.ALB_TITLE || '',
+        cover: \`https://e-cdns-images.dzcdn.net/images/cover/\${n.ALB_PICTURE}/256x256-000000-80-0-0.jpg\`,
+        duration: Math.round(Number(n.DURATION) * 1000)
+      } : null;
       return JSON.stringify({
         albumId, trackId, mediaType, playerType, trackName, albumName, artists, playing, songTime, timeLeft, coverUrl,
-        isLivestreamRadio, firstArtistId, isrc
+        isLivestreamRadio, firstArtistId, isrc, next
       });
     })()`;
   const r = await runJs(code).catch(() => null);
@@ -436,6 +445,7 @@ interface JSResult {
   trackId: string,
   firstArtistId: string;
   isrc?: string;
+  next?: LiveTrack | null;
 }
 
 /** Resend the Discord status even if the track did not change (e.g. the live link button was toggled). */

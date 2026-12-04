@@ -24,6 +24,8 @@ export interface LiveState {
   at: number;
   /** The owner lets the page show how many pages follow the link. */
   showViewers?: boolean;
+  /** What plays next, announced near the end of the track so the page can have it ready. */
+  next?: LiveTrack;
 }
 
 export type LyricsResult =
@@ -79,27 +81,35 @@ function isDeezerCover(v: unknown): v is string {
 }
 
 const TRACK_KEYS = ['id', 'isrc', 'title', 'artists', 'album', 'cover', 'duration'] as const;
-const STATE_KEYS = ['track', 'playing', 'position', 'at', 'showViewers'] as const;
+const STATE_KEYS = ['track', 'playing', 'position', 'at', 'showViewers', 'next'] as const;
 
-/** The exact shape the server accepts; anything else (unknown fields included) is refused. */
-export function validateLiveState(raw: unknown): LiveState | null {
-  if (!isObj(raw) || !onlyKeys(raw, STATE_KEYS) || !isObj(raw.track) || !onlyKeys(raw.track, TRACK_KEYS)) return null;
-  const t = raw.track;
+export function validateLiveTrack(t: unknown): LiveTrack | null {
+  if (!isObj(t) || !onlyKeys(t, TRACK_KEYS)) return null;
   // Negative ids are the user's own uploaded tracks.
   if (typeof t.id !== 'string' || !/^-?\d{1,20}$/.test(t.id)) return null;
   if (t.isrc !== undefined && (typeof t.isrc !== 'string' || !/^[A-Z0-9]{12}$/.test(t.isrc))) return null;
   if (!text(t.title) || !text(t.artists) || !text(t.album, true) || !isDeezerCover(t.cover)) return null;
   if (!int(t.duration, 0, MAX_DURATION)) return null;
-  if (typeof raw.playing !== 'boolean') return null;
-  if (raw.showViewers !== undefined && typeof raw.showViewers !== 'boolean') return null;
-  if (!int(raw.position, 0, Math.max(t.duration as number, MAX_DURATION)) || !int(raw.at, 1, Number.MAX_SAFE_INTEGER)) return null;
   const track: LiveTrack = {
     id: t.id, title: t.title as string, artists: t.artists as string, album: t.album as string,
     cover: t.cover, duration: t.duration as number,
   };
   if (t.isrc !== undefined) track.isrc = t.isrc;
+  return track;
+}
+
+/** The exact shape the server accepts; anything else (unknown fields included) is refused. */
+export function validateLiveState(raw: unknown): LiveState | null {
+  if (!isObj(raw) || !onlyKeys(raw, STATE_KEYS)) return null;
+  const track = validateLiveTrack(raw.track);
+  if (!track || typeof raw.playing !== 'boolean') return null;
+  if (raw.showViewers !== undefined && typeof raw.showViewers !== 'boolean') return null;
+  if (!int(raw.position, 0, MAX_DURATION) || !int(raw.at, 1, Number.MAX_SAFE_INTEGER)) return null;
+  const next = raw.next === undefined ? undefined : validateLiveTrack(raw.next);
+  if (next === null) return null;
   const state: LiveState = { track, playing: raw.playing, position: raw.position as number, at: raw.at as number };
   if (raw.showViewers !== undefined) state.showViewers = raw.showViewers;
+  if (next) state.next = next;
   return state;
 }
 
@@ -113,6 +123,28 @@ export function positionAt(state: LiveState, serverNow: number, receivedAt: numb
   const elapsed = state.playing ? Math.max(0, serverNow - receivedAt) : 0;
   const position = state.position + elapsed;
   return state.track.duration > 0 ? Math.min(position, state.track.duration) : position;
+}
+
+/**
+ * What plays now: once the current track is over, the announced next one has started, without waiting for Breezr
+ * to say so (about a second and a half later). Whatever Breezr publishes afterwards replaces this.
+ */
+export function currentState(state: LiveState, serverNow: number, receivedAt: number): { state: LiveState; receivedAt: number } {
+  const { next, ...rest } = state;
+  const left = state.track.duration - state.position;
+  if (!next || !state.playing || state.track.duration === 0 || serverNow < receivedAt + left) return { state, receivedAt };
+  return { state: { ...rest, track: next, position: 0, at: state.at + left }, receivedAt: receivedAt + left };
+}
+
+/**
+ * The track's page on Deezer. The cover's folder tells songs from podcast episodes (see updateActivity); radios
+ * and the owner's own files have no page.
+ */
+export function deezerUrl(track: LiveTrack): string | null {
+  if (track.duration === 0 || track.id.startsWith('-')) return null;
+  const path = new URL(track.cover).pathname;
+  if (path.startsWith('/images/cover/')) return `https://www.deezer.com/track/${track.id}`;
+  return path.startsWith('/images/talk/') ? `https://www.deezer.com/episode/${track.id}` : null;
 }
 
 /** Index of the line being sung (lines sorted by time), -1 before the first one. */

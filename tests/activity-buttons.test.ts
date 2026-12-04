@@ -1,26 +1,14 @@
 import { describe, expect, test } from 'bun:test';
 import { readdirSync, readFileSync } from 'fs';
 import { join } from 'path';
-import { activityButtons, BUTTON_LABELS } from '../src/main/rpc/activity-buttons';
+import { activityButtons } from '../src/main/rpc/activity-buttons';
 import { buildLiveState } from '../src/main/live-link';
 
-const labels = { play: 'Play on Deezer', lyrics: 'See the lyrics' };
-
 describe('Discord buttons', () => {
-  test('Deezer first, then the live link', () => {
-    expect(activityButtons('https://www.deezer.com/track/1', 'https://breezr.babas.app/l/x', labels)).toEqual([
-      { label: 'Play on Deezer', url: 'https://www.deezer.com/track/1' },
-      { label: 'See the lyrics', url: 'https://breezr.babas.app/l/x' },
-    ]);
+  test('one button, to the live link (the title and cover already open Deezer)', () => {
+    expect(activityButtons('https://breezr.babas.app/l/x')).toEqual([{ label: 'Listen with me', url: 'https://breezr.babas.app/l/x' }]);
   });
-  test('only Deezer without a live link', () => {
-    expect(activityButtons('https://www.deezer.com/track/1', undefined, labels)).toEqual([{ label: 'Play on Deezer', url: 'https://www.deezer.com/track/1' }]);
-  });
-  test('none at all', () => expect(activityButtons(undefined, undefined, labels)).toBeUndefined());
-  test('labels are English for everyone (Discord shows them as is to every viewer) and fit 32 characters', () => {
-    expect(BUTTON_LABELS).toEqual({ play: 'Play on Deezer', lyrics: 'Live lyrics' });
-    for (const label of Object.values(BUTTON_LABELS)) expect(label.length).toBeLessThanOrEqual(32);
-  });
+  test('none without a live link', () => expect(activityButtons(undefined)).toBeUndefined());
   test('no translated Discord label is left in the locales', () => {
     const dir = join(import.meta.dir, '..', 'src', 'locales');
     for (const file of readdirSync(dir).filter((f) => f.endsWith('.json'))) {
@@ -43,6 +31,25 @@ describe('buildLiveState', () => {
   });
   test('a live radio has no duration', () => {
     expect(buildLiveState({ ...result, isLivestreamRadio: true, songTime: 0, timeLeft: -5000 }, 1000)?.track.duration).toBe(0);
+  });
+  const next = {
+    id: '1592550801', title: 'Swing Lynn', artists: 'Harmless', album: "I'm Sure", duration: 321000,
+    cover: 'https://e-cdns-images.dzcdn.net/images/cover/def/256x256-000000-80-0-0.jpg',
+  };
+  test('the next track is announced in the last 30 seconds only', () => {
+    expect(buildLiveState({ ...result, next, timeLeft: 31000 }, 1000)?.next).toBeUndefined();
+    expect(buildLiveState({ ...result, next, timeLeft: 30000 }, 1000)?.next).toEqual(next);
+  });
+  test('repeating one track: Deezer names the same track as next, nothing to announce', () => {
+    expect(buildLiveState({ ...result, next: { ...next, id: result.trackId }, timeLeft: 5000 }, 1000)?.next).toBeUndefined();
+  });
+  test('an invalid next track is dropped rather than losing the whole state', () => {
+    const state = buildLiveState({ ...result, next: { ...next, cover: '' }, timeLeft: 5000 }, 1000);
+    expect(state?.track.id).toBe('67238735');
+    expect(state?.next).toBeUndefined();
+  });
+  test('a live radio announces nothing', () => {
+    expect(buildLiveState({ ...result, next, isLivestreamRadio: true, songTime: 0, timeLeft: -5000 }, 1000)?.next).toBeUndefined();
   });
   test('nothing to publish without a cover', () => expect(buildLiveState({ ...result, coverUrl: '' }, 1000)).toBeNull());
   test('long titles are shortened rather than dropping the track', () => {

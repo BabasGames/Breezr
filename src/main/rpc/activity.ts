@@ -3,7 +3,7 @@ import { statusFields } from './status';
 import { tray } from '../tray';
 import { version } from '../../../package.json';
 import { ActivityType } from 'discord-api-types/v10';
-import { activityButtons, BUTTON_LABELS } from './activity-buttons';
+import { activityButtons } from './activity-buttons';
 
 export async function setActivity({
   timeLeft, playing, client, albumTitle, albumId, trackArtists, trackTitle, albumCover, app, type, trackId, songTime,
@@ -49,11 +49,7 @@ export async function setActivity({
   };
 
   const trackLink = getTrackLink();
-  const buttons = activityButtons(
-    trackLink && Number.parseInt(trackId) > 0 ? trackLink : undefined,
-    liveUrl,
-    BUTTON_LABELS,
-  );
+  const buttons = activityButtons(liveUrl);
   const isLivestream = (Date.now() + timeLeft) < Date.now();
   const playedTime = Date.now() - songTime + timeLeft;
 

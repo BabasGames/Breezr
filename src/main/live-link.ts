@@ -1,5 +1,7 @@
 import { readFileSync, writeFileSync } from 'fs';
-import { LIVE_BASE_URL, liveLinkUrl, newLiveCredentials, validateLiveState, type LiveState } from '../shared/live';
+import {
+  LIVE_BASE_URL, liveLinkUrl, newLiveCredentials, validateLiveState, validateLiveTrack, type LiveState, type LiveTrack,
+} from '../shared/live';
 import { log as defaultLog } from './log';
 
 interface Credentials { id: string; secret: string }
@@ -12,6 +14,8 @@ const VIEWERS_WATCH_IDLE_MS = 15_000;
 // The server holds a ?since= request up to 25 s: give it room before calling it lost.
 const VIEWERS_WAIT_TIMEOUT_MS = 35_000;
 const VIEWERS_RETRY_MS = 5000;
+// The next track is only announced near the end: by then it rarely changes, and the queue stays private until then.
+const ANNOUNCE_NEXT_MS = 30_000;
 
 /** Where the state would be now, extrapolated from when it was read in the player. */
 function caughtUp(state: LiveState, now: number): LiveState {
@@ -87,7 +91,7 @@ export function createLiveLink(opts: {
   /** Same track, same play/pause, and the position where the last send predicts it: nothing new to say. */
   function unchanged(state: LiveState): boolean {
     if (!lastSent || lastSent.track.id !== state.track.id || lastSent.playing !== state.playing) return false;
-    if (lastSent.track.title !== state.track.title) return false;
+    if (lastSent.track.title !== state.track.title || lastSent.next?.id !== state.next?.id) return false;
     if (Boolean(lastSent.showViewers) !== Boolean(state.showViewers)) return false;
     const expected = caughtUp(lastSent, state.at).position;
     return Math.abs(expected - state.position) <= POSITION_TOLERANCE_MS;
@@ -246,6 +250,7 @@ function clip(text: string, max = 300): string {
 export function buildLiveState(result: {
   trackId: string; isrc?: string; trackName: string; artists: string; albumName: string; coverUrl: string;
   songTime: number; timeLeft: number; playing: boolean; isLivestreamRadio?: boolean;
+  next?: LiveTrack | null;
 }, now: number): LiveState | null {
   const duration = result.isLivestreamRadio ? 0 : Math.max(0, Math.round(result.songTime));
   const position = Math.max(0, Math.round(result.songTime - result.timeLeft));
@@ -254,5 +259,12 @@ export function buildLiveState(result: {
     cover: result.coverUrl, duration,
     ...(typeof result.isrc === 'string' && /^[A-Z0-9]{12}$/.test(result.isrc) ? { isrc: result.isrc } : {}),
   };
-  return validateLiveState({ track, playing: result.playing, position: duration > 0 ? Math.min(position, duration) : position, at: now });
+  // Repeating one track, Deezer names that same track as the next one.
+  const announce = result.next && duration > 0 && result.timeLeft <= ANNOUNCE_NEXT_MS && String(result.next.id) !== track.id;
+  const next = announce && result.next ? validateLiveTrack({
+    ...result.next, title: clip(result.next.title), artists: clip(result.next.artists), album: clip(result.next.album),
+  }) : null;
+  return validateLiveState({
+    track, playing: result.playing, position: duration > 0 ? Math.min(position, duration) : position, at: now, ...(next ? { next } : {}),
+  });
 }

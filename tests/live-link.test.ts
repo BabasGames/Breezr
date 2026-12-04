@@ -50,6 +50,18 @@ describe('live link', () => {
     expect(make(fakeFetch().fn).url()).toBe(url);
   });
 
+  test('announcing the next track is news, even when nothing else changed', async () => {
+    setup();
+    const { fn, calls } = fakeFetch();
+    const link = make(fn);
+    await link.enable();
+    link.publish(state());
+    await wait(60);
+    link.publish(state({ next: { ...state().track, id: '2' } }));
+    await wait(60);
+    expect(calls.map((c) => c.body?.next?.id)).toEqual([undefined, '2']);
+  });
+
   test('nothing is sent while disabled', async () => {
     setup();
     const { fn, calls } = fakeFetch();

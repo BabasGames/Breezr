@@ -188,6 +188,30 @@ describe('page and lyrics', () => {
     expect((await fetch(`${base}/api/live/${id}/video`)).status).toBe(400);
   });
 
+  // Another viewer's address: these requests must not use up the limits the other tests count on.
+  const other = { 'x-forwarded-for': '198.51.100.40' };
+  const putFrom = (id: string, body: unknown) => fetch(`${base}/api/live/${id}`, {
+    method: 'PUT', headers: { ...other, 'content-type': 'application/json', authorization: `Bearer ${SECRET}` }, body: JSON.stringify(body),
+  });
+
+  test('video and lyrics of the announced next track can be asked ahead', async () => {
+    const api = `${base}/api/live/Nextahead1`;
+    const ask = (path: string) => fetch(`${api}/${path}`, { headers: other });
+    const next = { ...state().track, id: '1', title: 'Swing Lynn' };
+    await putFrom('Nextahead1', { ...state(), track: { ...state().track, id: '3' }, next });
+    expect(await (await ask('video?track=1')).json()).toEqual({ videoId: '5NV6Rdv1a3I', kind: 'audio' });
+    expect(videoLookups.at(-1)?.title).toBe('Swing Lynn');
+    expect((await ask('lyrics?track=1')).status).toBe(200);
+    expect(lookups.at(-1)?.title).toBe('Swing Lynn');
+    expect((await ask('video?track=999')).status).toBe(409);
+  });
+
+  test('a state with two very long titles still fits', async () => {
+    const long = { title: '歌'.repeat(300), artists: '歌'.repeat(300), album: '歌'.repeat(300) };
+    const track = { ...state().track, ...long };
+    expect((await putFrom('Longtitle1', { ...state(), track, next: { ...track, id: '2' } })).status).toBe(204);
+  });
+
   test('video: the search uses the main artist', async () => {
     const id = 'XXXXXXXXXX';
     await put(id, { ...state('Get Lucky'), track: { ...state().track, artists: 'Daft Punk, Pharrell Williams' } });
