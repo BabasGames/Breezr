@@ -277,6 +277,16 @@ describe('video lookup', () => {
     expect(yt.calls.length).toBe(before);
   });
 
+  test('a search made to find nothing (wrong length) does not leave the real track without music', async () => {
+    // The made-up state's search finds nothing (same id, artist and title, a length 2 s off).
+    let nothing = true;
+    const yt = fakeYouTube({ search: (q) => (nothing || !q.includes('Lucky') ? [] : searchLucky as YtVideo[]) });
+    const s = service(yt, { now: T0 });
+    expect(await s.lookup({ ...qLucky, durationSec: qLucky.durationSec + 2, isrc: 'USQX91300108' })).toEqual({ status: 'none' });
+    nothing = false;
+    expect(await s.lookup({ ...qLucky, isrc: 'USQX91300108' })).toEqual({ status: 'found', videoId: '5NV6Rdv1a3I', kind: 'audio' });
+  });
+
   test('a real ISRC on a made-up track does not reach the real track\'s answer', async () => {
     const yt = fakeYouTube();
     const s = service(yt, { now: T0 });

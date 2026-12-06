@@ -30,8 +30,9 @@ const SEARCHES_PER_DAY = 100;
  * poison every link's 505. The answer is tied to what was searched for.
  */
 const cacheKey = (q: TrackQuery) => [q.trackId, normalizeName(q.artist), normalizeName(bareTitle(q.title)), q.durationSec].join('|');
-// Deezer reports a track's length a second off now and then: still the same track.
-const DURATION_SLACK_SEC = 3;
+// Deezer reports a track's length a second off now and then: still the same track. Within the clip tolerance, so a
+// video picked for one length also fits the other.
+const DURATION_SLACK_SEC = 2;
 
 class Unavailable extends Error {
   constructor(message: string, readonly dailyLimit = false) { super(message); }
@@ -189,7 +190,8 @@ export function createVideoService(opts: {
   /**
    * The cached answer for this track: under its own key, or under one for the same track with a length a second
    * off, or for the same recording (ISRC) on another release, such as the single and the album. Artist and title
-   * must match as well: a made-up state carrying a real ISRC cannot pass its own video off as that track's.
+   * must match as well: a made-up state carrying a real ISRC cannot pass its own video off as that track's. Only a
+   * found video is shared this way: a search made up to find nothing must not leave the real track without music.
    */
   function findKnown(q: TrackQuery): [string, TrackEntry | undefined] {
     const key = cacheKey(q);
@@ -198,7 +200,7 @@ export function createVideoService(opts: {
     const title = normalizeName(bareTitle(q.title));
     for (const [k, entry] of Object.entries(cache.tracks)) {
       const [id, a, t, d] = k.split('|');
-      if (a !== artist || t !== title || Math.abs(Number(d) - q.durationSec) > DURATION_SLACK_SEC) continue;
+      if (!entry.videoId || a !== artist || t !== title || Math.abs(Number(d) - q.durationSec) > DURATION_SLACK_SEC) continue;
       if (id === q.trackId || (q.isrc !== undefined && entry.isrc === q.isrc)) return [k, entry];
     }
     return [key, undefined];
