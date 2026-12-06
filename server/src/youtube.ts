@@ -7,7 +7,7 @@ import {
 export type VideoAnswer = ({ status: 'found' } & Pick) | { status: 'none' } | { status: 'unavailable'; dailyLimit?: true };
 
 /** `ratio`: null when YouTube does not know it, missing on entries saved before it was asked for. */
-interface TrackEntry { videoId: string | null; kind?: 'clip' | 'audio'; ratio?: number | null; fetchedAt: number; usedAt: number }
+interface TrackEntry { videoId: string | null; kind?: 'clip' | 'audio'; ratio?: number | null; isrc?: string; fetchedAt: number; usedAt: number }
 interface TopicEntry { channelId: string | null; fetchedAt: number; usedAt: number }
 /** Today's spending, kept with the cache: a restart must not forget it (it did, and the day's searches ran out). */
 interface Spent { day: string; units: number; searches: number; blocked?: true; searchesBlocked?: true }
@@ -30,6 +30,8 @@ const SEARCHES_PER_DAY = 100;
  * poison every link's 505. The answer is tied to what was searched for.
  */
 const cacheKey = (q: TrackQuery) => [q.trackId, normalizeName(q.artist), normalizeName(bareTitle(q.title)), q.durationSec].join('|');
+// Deezer reports a track's length a second off now and then: still the same track.
+const DURATION_SLACK_SEC = 3;
 
 class Unavailable extends Error {
   constructor(message: string, readonly dailyLimit = false) { super(message); }
@@ -184,6 +186,24 @@ export function createVideoService(opts: {
     return pickTopic(await searchVideos({ q: title, channelId }, priority), q);
   }
 
+  /**
+   * The cached answer for this track: under its own key, or under one for the same track with a length a second
+   * off, or for the same recording (ISRC) on another release, such as the single and the album. Artist and title
+   * must match as well: a made-up state carrying a real ISRC cannot pass its own video off as that track's.
+   */
+  function findKnown(q: TrackQuery): [string, TrackEntry | undefined] {
+    const key = cacheKey(q);
+    if (cache.tracks[key]) return [key, cache.tracks[key]];
+    const artist = normalizeName(q.artist);
+    const title = normalizeName(bareTitle(q.title));
+    for (const [k, entry] of Object.entries(cache.tracks)) {
+      const [id, a, t, d] = k.split('|');
+      if (a !== artist || t !== title || Math.abs(Number(d) - q.durationSec) > DURATION_SLACK_SEC) continue;
+      if (id === q.trackId || (q.isrc !== undefined && entry.isrc === q.isrc)) return [k, entry];
+    }
+    return [key, undefined];
+  }
+
   /** A known video, checked for one unit: still there and embeddable, or null. */
   async function recheck(videoId: string, priority: boolean): Promise<YtVideo | null> {
     const [video] = await videos([videoId], priority);
@@ -203,7 +223,7 @@ export function createVideoService(opts: {
       // A full search costs 100 to 300 units: the caller decides whether this requester may spend them.
       if (mayPay && !mayPay()) return { status: 'unavailable' };
       const pick = await search(q, priority);
-      cache.tracks[key] = { videoId: pick?.videoId ?? null, kind: pick?.kind, ratio: pick?.ratio ?? null, fetchedAt: now(), usedAt: now() };
+      cache.tracks[key] = { videoId: pick?.videoId ?? null, kind: pick?.kind, ratio: pick?.ratio ?? null, ...(q.isrc ? { isrc: q.isrc } : {}), fetchedAt: now(), usedAt: now() };
       // Saved before answering: a restart right after a paid search must not pay for it again.
       await persist();
       return pick ? { status: 'found', ...pick } : { status: 'none' };
@@ -268,8 +288,12 @@ export function createVideoService(opts: {
       // Negative ids are the owner's own uploads: not on YouTube.
       if (q.trackId.startsWith('-')) return { status: 'none' };
       if (!opts.key) return { status: 'unavailable' };
-      const key = cacheKey(q);
-      const known = cache.tracks[key];
+      const [key, known] = findKnown(q);
+      // Entries saved before ISRCs were kept learn theirs: the same recording on another release then matches too.
+      if (known && q.isrc && !known.isrc) {
+        known.isrc = q.isrc;
+        void persist();
+      }
       if (known) {
         const age = now() - known.fetchedAt;
         if (known.videoId && age <= KEEP_MS && known.ratio !== undefined) {

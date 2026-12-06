@@ -226,6 +226,9 @@ describe('page and lyrics', () => {
     await put(id, { ...state('Get Lucky'), track: { ...state().track, artists: 'Daft Punk, Pharrell Williams' } });
     await fetch(`${base}/api/live/${id}/video?track=1`);
     expect(videoLookups.at(-1)).toEqual({ trackId: '1', artist: 'Daft Punk', title: 'Get Lucky', durationSec: 248 });
+    await put(ID, { ...state(), track: { ...state().track, isrc: 'USQX91300108' } });
+    await fetch(`${base}/api/live/${ID}/video?track=1`);
+    expect(videoLookups.at(-1)?.isrc).toBe('USQX91300108');
     expect(priorities.at(-1)).toBe(false);
   });
 

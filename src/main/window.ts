@@ -363,7 +363,7 @@ async function updateActivity(app: Electron.App, currentTimeChanged: boolean) {
         id: String(n.SNG_ID), title: n.SNG_TITLE + (n.VERSION ? ' ' + n.VERSION : ''),
         artists: n.ARTISTS?.map(art => art.ART_NAME)?.join(', ') || n.ART_NAME || '', album: n.ALB_TITLE || '',
         cover: \`https://e-cdns-images.dzcdn.net/images/cover/\${n.ALB_PICTURE}/256x256-000000-80-0-0.jpg\`,
-        duration: Math.round(Number(n.DURATION) * 1000)
+        duration: Math.round(Number(n.DURATION) * 1000), isrc: n.ISRC || undefined
       } : null;
       return JSON.stringify({
         albumId, trackId, mediaType, playerType, trackName, albumName, artists, playing, songTime, timeLeft, coverUrl,

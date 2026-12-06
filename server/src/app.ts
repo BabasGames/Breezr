@@ -385,6 +385,7 @@ export function createApp(opts: {
       const mayPay = () => (waitMs > 0 ? ((tooEarly = true), false) : allowed());
       const answer = await videos.lookup({
         trackId: track.id, artist: mainArtist(track.artists), title: track.title, durationSec: Math.round(track.duration / 1000),
+        ...(track.isrc ? { isrc: track.isrc } : {}),
       }, mayPay, priority);
       if (answer.status === 'found') return send(res, 200, { videoId: answer.videoId, kind: answer.kind, ratio: answer.ratio });
       if (answer.status === 'none') return send(res, 200, { none: true });

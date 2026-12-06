@@ -6,7 +6,8 @@ export interface YtVideo {
   ratio?: number;
 }
 /** `artist` is the main artist only (see `mainArtist`). */
-export interface TrackQuery { trackId: string; artist: string; title: string; durationSec: number }
+/** `isrc`: the recording's code, the same on the single and the album it is on again. */
+export interface TrackQuery { trackId: string; artist: string; title: string; durationSec: number; isrc?: string }
 export type Pick = { videoId: string; kind: 'clip' | 'audio'; ratio?: number };
 
 const CLIP_TOLERANCE_SEC = 2;

@@ -246,6 +246,46 @@ describe('video lookup', () => {
     expect(new Date(nextQuotaDay(Date.UTC(2026, 6, 1, 12))).toISOString()).toBe('2026-07-02T07:00:00.000Z');
   });
 
+  test('the same track reported a second longer is not searched again', async () => {
+    const yt = fakeYouTube();
+    const s = service(yt, { now: T0 });
+    await s.lookup(qLucky);
+    const before = yt.calls.length;
+    expect(await s.lookup({ ...qLucky, durationSec: qLucky.durationSec + 1 })).toEqual({ status: 'found', videoId: '5NV6Rdv1a3I', kind: 'audio' });
+    expect(yt.calls.length).toBe(before);
+  });
+
+  test('the single and the album (same recording, same ISRC) share one search', async () => {
+    const yt = fakeYouTube();
+    const s = service(yt, { now: T0 });
+    await s.lookup({ ...qLucky, isrc: 'USQX91300108' });
+    const before = yt.calls.length;
+    expect(await s.lookup({ ...qLucky, trackId: '999001', isrc: 'USQX91300108' })).toEqual({ status: 'found', videoId: '5NV6Rdv1a3I', kind: 'audio' });
+    expect(yt.calls.length).toBe(before);
+    // Another recording of the song (another ISRC) is searched on its own.
+    await s.lookup({ ...qLucky, trackId: '999002', isrc: 'USQX92000001' });
+    expect(yt.calls.length).toBeGreaterThan(before);
+  });
+
+  test('a track cached before ISRCs were kept learns its own, then its album version matches', async () => {
+    const yt = fakeYouTube();
+    const s = service(yt, { now: T0 });
+    await s.lookup(qLucky);
+    await s.lookup({ ...qLucky, isrc: 'USQX91300108' });
+    const before = yt.calls.length;
+    await s.lookup({ ...qLucky, trackId: '999004', isrc: 'USQX91300108' });
+    expect(yt.calls.length).toBe(before);
+  });
+
+  test('a real ISRC on a made-up track does not reach the real track\'s answer', async () => {
+    const yt = fakeYouTube();
+    const s = service(yt, { now: T0 });
+    await s.lookup({ ...qLucky, isrc: 'USQX91300108' });
+    const before = yt.calls.length;
+    await s.lookup({ trackId: '999003', artist: 'Rick Astley', title: 'Never Gonna Give You Up', durationSec: 248, isrc: 'USQX91300108' });
+    expect(yt.calls.length).toBeGreaterThan(before);
+  });
+
   test('concurrent lookups share one search', async () => {
     const yt = fakeYouTube();
     const s = service(yt, { now: T0 });
