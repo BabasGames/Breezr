@@ -141,6 +141,11 @@
   "web.themeDark": "Ciemny",
   "web.playing": "Odtwarzanie",
   "web.themeCoverDark": "Ciemny kolor okładki",
+  "settings.general.liveMusicLeft.one": "Muzyka z YouTube: jeszcze {count} nowy utwór dziś (już znalezione się nie liczą)",
+  "settings.general.liveMusicLeft.other": "Muzyka z YouTube: jeszcze {count} nowych utworów dziś (już znalezione się nie liczą)",
+  "settings.general.liveMusicNone": "Muzyka z YouTube: dzienny limit osiągnięty, nowe utwory znów będą miały muzykę około {time}",
+  "settings.general.liveMusicLeft.few": "Muzyka z YouTube: jeszcze {count} nowych utworów dziś (już znalezione się nie liczą)",
+  "settings.general.liveMusicLeft.many": "Muzyka z YouTube: jeszcze {count} nowych utworów dziś (już znalezione się nie liczą)",
   "settings.general.liveViewersNone": "Nikt teraz nie śledzi twojego linku",
   "settings.general.liveViewers.one": "{count} osoba śledzi teraz twój link",
   "settings.general.liveViewers.few": "{count} osoby śledzą teraz twój link",
@@ -167,6 +172,8 @@
   "web.unmute": "Włącz dźwięk",
   "web.musicOn": "Słuchaj z teledyskiem",
   "web.musicOff": "Tylko tekst",
+  "web.musicDailyLimit": "Osiągnięto dzienny limit YouTube: muzyka do nowych utworów wróci około {time}",
+  "web.musicDailyLimitNoTime": "Osiągnięto dzienny limit YouTube: muzyka do nowych utworów wróci jutro",
   "web.musicUnavailable": "Muzyka niedostępna dla tego utworu",
   "web.tapForSound": "Dotknij, aby włączyć dźwięk"
 }

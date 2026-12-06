@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'fs';
 import { tmpdir } from 'os';
 import { join } from 'path';
-import { createVideoService } from '../server/src/youtube';
+import { createVideoService, nextQuotaDay } from '../server/src/youtube';
 import type { TrackQuery, YtVideo } from '../server/src/youtube-pick';
 import search505 from './fixtures/youtube/505-search.json';
 import topic505 from './fixtures/youtube/505-topic.json';
@@ -28,7 +28,7 @@ const asItem = (v: YtVideo) => ({
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status });
 
 /** A fake YouTube Data API answering from the real fixtures; records every call. */
-function fakeYouTube(overrides: { videos?: (ids: string[]) => YtVideo[]; fail?: Response } = {}) {
+function fakeYouTube(overrides: { videos?: (ids: string[]) => YtVideo[]; fail?: Response; search?: (q: string) => YtVideo[] } = {}) {
   const calls: string[] = [];
   const fetch = (async (input: string | URL) => {
     const url = new URL(String(input));
@@ -43,7 +43,7 @@ function fakeYouTube(overrides: { videos?: (ids: string[]) => YtVideo[]; fail?: 
     if (url.searchParams.get('type') === 'channel') {
       return json({ items: [{ id: { channelId: 'UC8Yu1_yfN5qPh601Y4btsYw' }, snippet: { title: q.replace(/ - Topic$/, '') + ' - Topic' } }] });
     }
-    const source = url.searchParams.get('channelId') ? topic505 : q.includes('505') ? search505 : q.includes('Lucky') ? searchLucky : [];
+    const source = overrides.search && !url.searchParams.get('channelId') ? overrides.search(q) : url.searchParams.get('channelId') ? topic505 : q.includes('505') ? search505 : q.includes('Lucky') ? searchLucky : [];
     return json({ items: source.map((v) => ({ id: { videoId: v.id } })) });
   }) as typeof fetch;
   return { fetch, calls };
@@ -120,10 +120,11 @@ describe('video lookup', () => {
     const yt = fakeYouTube({ videos: (ids) => all.filter((v) => ids.includes(v.id)).map((v) => ({ ...v, ratio: 1 })) });
     const s = service(yt, { now: T0 });
     await s.load();
+    const spentBefore = s.unitsToday();
     expect((await s.lookup(qLucky, () => false) as { ratio?: number }).ratio).toBe(1);
     await s.lookup(qLucky);
     expect(yt.calls).toEqual(['videos::5NV6Rdv1a3I']);
-    expect(s.unitsToday()).toBe(1);
+    expect(s.unitsToday() - spentBefore).toBe(1);
   });
 
   test('30-day refresh: one videos.list on the known id, a new search if it is gone', async () => {
@@ -189,11 +190,60 @@ describe('video lookup', () => {
     const yt = fakeYouTube();
     const s = service(yt, clock, { dailyBudget: 150, reserve: 0 });
     expect((await s.lookup(qLucky)).status).toBe('found');
-    expect(await s.lookup(q505)).toEqual({ status: 'unavailable' });
+    expect(await s.lookup(q505)).toEqual({ status: 'unavailable', dailyLimit: true });
     expect(yt.calls.length).toBe(2);
     clock.now = Date.UTC(2026, 10, 8, 8, 1);
     expect(s.unitsToday()).toBe(0);
     expect((await s.lookup({ ...qLucky, trackId: 'other' })).status).toBe('found');
+  });
+
+  test('one search is enough when the official audio is among its results', async () => {
+    const yt = fakeYouTube({ search: (q) => (q.includes('505') ? [...search505, ...topic505] : []) });
+    const s = service(yt, { now: T0 });
+    expect(await s.lookup(q505)).toEqual({ status: 'found', videoId: 'qU9mHegkTc4', kind: 'audio' });
+    expect(yt.calls.filter((c) => c.startsWith('search')).length).toBe(1);
+  });
+
+  test('the day\'s spending survives a restart', async () => {
+    const clock = { now: T0 };
+    const s = service(fakeYouTube(), clock, { dailySearches: 3, searchReserve: 0 });
+    await s.lookup(qLucky);
+    const restarted = service(fakeYouTube(), clock, { dailySearches: 3, searchReserve: 0 });
+    await restarted.load();
+    expect(restarted.unitsToday()).toBe(101);
+    expect(restarted.searchesLeft(false).left).toBe(2);
+  });
+
+  test('YouTube\'s cap on searches: no search past it, the owner keeps a share, known tracks still play', async () => {
+    const yt = fakeYouTube();
+    const s = service(yt, { now: T0 }, { dailySearches: 2, searchReserve: 1 });
+    await s.lookup(qLucky, () => true, true);
+    expect(s.searchesLeft(false).left).toBe(0);
+    expect(s.searchesLeft(true).left).toBe(1);
+    expect(await s.lookup(q505, () => true, false)).toEqual({ status: 'unavailable', dailyLimit: true });
+    expect(await s.lookup(qLucky, () => true, false)).toEqual({ status: 'found', videoId: '5NV6Rdv1a3I', kind: 'audio' });
+  });
+
+  test('refused for the day by YouTube (429): no search again before its next day, other calls go on', async () => {
+    const clock = { now: T0 };
+    let refuse = true;
+    const yt = fakeYouTube();
+    const fetch = (async (input: string | URL, init?: RequestInit) => (refuse && String(input).includes('/search')
+      ? json({ error: { code: 429, errors: [{ reason: 'rateLimitExceeded' }] } }, 429) : yt.fetch(input, init))) as typeof globalThis.fetch;
+    const s = createVideoService({ fetch, key: KEY, file, now: () => clock.now, log: () => undefined });
+    expect(await s.lookup(qLucky)).toEqual({ status: 'unavailable' });
+    expect(await s.lookup(q505)).toEqual({ status: 'unavailable', dailyLimit: true });
+    expect(s.searchesLeft(true).left).toBe(0);
+    refuse = false;
+    clock.now += DAY;
+    expect((await s.lookup(q505)).status).toBe('found');
+  });
+
+  test('YouTube\'s day starts at midnight in California', () => {
+    // 2026-12-06 15:00 UTC is 07:00 in California (PST, UTC-8): the next day starts at 08:00 UTC on the 7th.
+    expect(new Date(nextQuotaDay(Date.UTC(2026, 11, 6, 15))).toISOString()).toBe('2026-12-07T08:00:00.000Z');
+    // Summer (PDT, UTC-7).
+    expect(new Date(nextQuotaDay(Date.UTC(2026, 6, 1, 12))).toISOString()).toBe('2026-07-02T07:00:00.000Z');
   });
 
   test('concurrent lookups share one search', async () => {
@@ -211,7 +261,7 @@ describe('video lookup', () => {
     const s = service(failing, clock);
     expect(await s.lookup(qLucky)).toEqual({ status: 'unavailable' });
     const before = failing.calls.length;
-    expect(await s.lookup(q505)).toEqual({ status: 'unavailable' });
+    expect(await s.lookup(q505)).toEqual({ status: 'unavailable', dailyLimit: true });
     expect(failing.calls.length).toBe(before);
     clock.now += DAY;
     await s.lookup(q505);
@@ -246,7 +296,7 @@ describe('video lookup', () => {
   test('a share of the budget is kept for the owner\'s own links', async () => {
     const yt = fakeYouTube();
     const s = service(yt, { now: T0 }, { dailyBudget: 300, reserve: 250 });
-    expect(await s.lookup(qLucky, () => true, false)).toEqual({ status: 'unavailable' });
+    expect(await s.lookup(qLucky, () => true, false)).toEqual({ status: 'unavailable', dailyLimit: true });
     expect(yt.calls).toEqual([]);
     expect(await s.lookup(qLucky, () => true, true)).toEqual({ status: 'found', videoId: '5NV6Rdv1a3I', kind: 'audio' });
   });

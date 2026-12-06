@@ -139,6 +139,9 @@
   "web.themeDark": "Dunkel",
   "web.playing": "Wird abgespielt",
   "web.themeCoverDark": "Dunkle Coverfarbe",
+  "settings.general.liveMusicLeft.one": "YouTube-Musik: heute noch {count} neuer Titel (bereits gefundene Titel zählen nicht)",
+  "settings.general.liveMusicLeft.other": "YouTube-Musik: heute noch {count} neue Titel (bereits gefundene Titel zählen nicht)",
+  "settings.general.liveMusicNone": "YouTube-Musik: Tageslimit erreicht, neue Titel haben gegen {time} wieder Musik",
   "settings.general.liveViewersNone": "Gerade folgt niemand deinem Link",
   "settings.general.liveViewers.one": "Gerade folgt {count} Person deinem Link",
   "settings.general.liveViewers.other": "Gerade folgen {count} Personen deinem Link",
@@ -163,6 +166,8 @@
   "web.unmute": "Ton an",
   "web.musicOn": "Musik mit Video hören",
   "web.musicOff": "Nur Songtext",
+  "web.musicDailyLimit": "YouTubes Tageslimit ist erreicht: Musik für neue Titel gibt es wieder gegen {time}",
+  "web.musicDailyLimitNoTime": "YouTubes Tageslimit ist erreicht: Musik für neue Titel gibt es morgen wieder",
   "web.musicUnavailable": "Musik für diesen Titel nicht verfügbar",
   "web.tapForSound": "Tippen, um den Ton einzuschalten"
 }

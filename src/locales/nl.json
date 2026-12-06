@@ -139,6 +139,9 @@
   "web.themeDark": "Donker",
   "web.playing": "Speelt af",
   "web.themeCoverDark": "Donkere hoeskleur",
+  "settings.general.liveMusicLeft.one": "YouTube-muziek: vandaag nog {count} nieuw nummer (al gevonden nummers tellen niet)",
+  "settings.general.liveMusicLeft.other": "YouTube-muziek: vandaag nog {count} nieuwe nummers (al gevonden nummers tellen niet)",
+  "settings.general.liveMusicNone": "YouTube-muziek: daglimiet bereikt, nieuwe nummers hebben rond {time} weer muziek",
   "settings.general.liveViewersNone": "Niemand volgt je link op dit moment",
   "settings.general.liveViewers.one": "{count} persoon volgt je link op dit moment",
   "settings.general.liveViewers.other": "{count} personen volgen je link op dit moment",
@@ -163,6 +166,8 @@
   "web.unmute": "Geluid aan",
   "web.musicOn": "Luisteren met video",
   "web.musicOff": "Alleen songtekst",
+  "web.musicDailyLimit": "De daglimiet van YouTube is bereikt: muziek voor nieuwe nummers komt rond {time} terug",
+  "web.musicDailyLimitNoTime": "De daglimiet van YouTube is bereikt: muziek voor nieuwe nummers komt morgen terug",
   "web.musicUnavailable": "Muziek niet beschikbaar voor dit nummer",
   "web.tapForSound": "Tik om het geluid aan te zetten"
 }

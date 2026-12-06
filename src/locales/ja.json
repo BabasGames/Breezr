@@ -138,6 +138,9 @@
   "web.themeDark": "ダーク",
   "web.playing": "再生中",
   "web.themeCoverDark": "ジャケットの色（ダーク）",
+  "settings.general.liveMusicLeft.one": "YouTube の音楽：今日はあと {count} 曲の新しい曲（見つかった曲は数えません）",
+  "settings.general.liveMusicLeft.other": "YouTube の音楽：今日はあと {count} 曲の新しい曲（見つかった曲は数えません）",
+  "settings.general.liveMusicNone": "YouTube の音楽：今日の上限に達しました。新しい曲の音楽は {time} ごろに戻ります",
   "settings.general.liveViewersNone": "今このリンクを見ている人はいません",
   "settings.general.liveViewers.other": "{count}人がこのリンクを見ています",
   "tray.nothingPlaying": "再生中の曲はありません",
@@ -161,6 +164,8 @@
   "web.unmute": "ミュート解除",
   "web.musicOn": "動画付きで聴く",
   "web.musicOff": "歌詞のみ",
+  "web.musicDailyLimit": "YouTube の1日の上限に達しました。新しい曲の音楽は {time} ごろに戻ります",
+  "web.musicDailyLimitNoTime": "YouTube の1日の上限に達しました。新しい曲の音楽は明日戻ります",
   "web.musicUnavailable": "この曲の音楽は利用できません",
   "web.tapForSound": "タップして音声をオン"
 }

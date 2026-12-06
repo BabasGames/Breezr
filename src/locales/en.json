@@ -139,6 +139,9 @@
   "web.themeDark": "Dark",
   "web.playing": "Playing",
   "web.themeCoverDark": "Dark cover colour",
+  "settings.general.liveMusicLeft.one": "YouTube music: {count} more new track today (tracks already found don't count)",
+  "settings.general.liveMusicLeft.other": "YouTube music: {count} more new tracks today (tracks already found don't count)",
+  "settings.general.liveMusicNone": "YouTube music: today's limit is reached, new tracks get music again around {time}",
   "settings.general.liveViewersNone": "Nobody is following your link right now",
   "settings.general.liveViewers.one": "{count} person is following your link right now",
   "settings.general.liveViewers.other": "{count} people are following your link right now",
@@ -163,6 +166,8 @@
   "web.unmute": "Unmute",
   "web.musicOn": "Listen with the video",
   "web.musicOff": "Lyrics only",
+  "web.musicDailyLimit": "YouTube's daily limit is reached: music for new tracks comes back around {time}",
+  "web.musicDailyLimitNoTime": "YouTube's daily limit is reached: music for new tracks comes back tomorrow",
   "web.musicUnavailable": "Music unavailable for this track",
   "web.tapForSound": "Tap to turn the sound on"
 }

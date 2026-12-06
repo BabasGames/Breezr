@@ -141,6 +141,11 @@
   "web.themeDark": "Тёмная",
   "web.playing": "Играет",
   "web.themeCoverDark": "Тёмный цвет обложки",
+  "settings.general.liveMusicLeft.one": "Музыка YouTube: сегодня ещё {count} новый трек (уже найденные не считаются)",
+  "settings.general.liveMusicLeft.other": "Музыка YouTube: сегодня ещё {count} новых треков (уже найденные не считаются)",
+  "settings.general.liveMusicNone": "Музыка YouTube: дневной лимит исчерпан, новые треки снова получат музыку около {time}",
+  "settings.general.liveMusicLeft.few": "Музыка YouTube: сегодня ещё {count} новых треков (уже найденные не считаются)",
+  "settings.general.liveMusicLeft.many": "Музыка YouTube: сегодня ещё {count} новых треков (уже найденные не считаются)",
   "settings.general.liveViewersNone": "Сейчас вашу ссылку никто не смотрит",
   "settings.general.liveViewers.one": "Сейчас вашу ссылку смотрит {count} человек",
   "settings.general.liveViewers.few": "Сейчас вашу ссылку смотрят {count} человека",
@@ -167,6 +172,8 @@
   "web.unmute": "Включить звук",
   "web.musicOn": "Слушать с видео",
   "web.musicOff": "Только текст",
+  "web.musicDailyLimit": "Дневной лимит YouTube исчерпан: музыка для новых треков вернётся около {time}",
+  "web.musicDailyLimitNoTime": "Дневной лимит YouTube исчерпан: музыка для новых треков вернётся завтра",
   "web.musicUnavailable": "Музыка для этого трека недоступна",
   "web.tapForSound": "Нажмите, чтобы включить звук"
 }

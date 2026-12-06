@@ -71,6 +71,8 @@ export function createView(t: T) {
   let reconnecting = false;
   let shownStatus: Status = 'loading';
   let preparedCover = '';
+  // YouTube's limit for the day was reached: when music comes back (null: time unknown), undefined otherwise.
+  let musicLimit: number | null | undefined;
 
   const storage = (() => { try { return localStorage; } catch { return null; } })();
   let choice: ThemeChoice = readChoice(storage);
@@ -135,7 +137,6 @@ export function createView(t: T) {
 
   byId('listen-button').textContent = t('listen');
   byId('lyrics-button').textContent = t('lyricsOnly');
-  musicNote.textContent = t('musicUnavailable');
   const label = (el: HTMLElement, text: string) => {
     el.setAttribute('aria-label', text);
     el.title = text;
@@ -152,6 +153,9 @@ export function createView(t: T) {
     // For as long as videos play, not only once each one shows: the bar would jump at every track.
     page.classList.toggle('video-shown', mode === 'music' && videoState !== 'none');
     musicNote.hidden = !(mode === 'music' && videoState === 'none');
+    musicNote.textContent = musicLimit === undefined ? t('musicUnavailable')
+      : musicLimit === null ? t('musicDailyLimitNoTime')
+        : t('musicDailyLimit').replace('{time}', new Intl.DateTimeFormat(document.documentElement.lang, { hour: 'numeric', minute: '2-digit' }).format(musicLimit));
     musicControls.hidden = !playing || mode === 'choice';
     muteButton.hidden = mode !== 'music';
     videoButton.setAttribute('aria-pressed', String(mode === 'music'));
@@ -201,6 +205,11 @@ export function createView(t: T) {
     },
     setMusicUnavailable(on: boolean) {
       videoState = on ? 'none' : 'waiting';
+      renderMusic();
+    },
+    /** No new music today: says until when. undefined: back to normal. */
+    setMusicLimit(until: number | null | undefined) {
+      musicLimit = until;
       renderMusic();
     },
     /** The video plays: the frame opens to it, once the cover is in place. Asked again and again until then. */

@@ -62,6 +62,29 @@ describe('live link', () => {
     expect(calls.map((c) => c.body?.next?.id)).toEqual([undefined, '2']);
   });
 
+  test('the music left for today comes with the viewer count', async () => {
+    setup();
+    // Like the server, a request waiting for a change (?since=) is held: here, never answered.
+    const fetchImpl = (async (input: string | URL | Request) => (new URL(String(input)).searchParams.has('since') ? new Promise<Response>(() => undefined)
+      : new Response(JSON.stringify({ viewers: 2, music: { left: 37, resetAt: 99 } }), { status: 200 }))) as typeof fetch;
+    const link = make(fetchImpl);
+    expect(link.music()).toBeNull();
+    await link.enable();
+    expect(await link.viewers()).toBe(2);
+    expect(link.music()).toEqual({ left: 37, resetAt: 99 });
+  });
+
+  test('a server that answers at once without news is not asked again and again', async () => {
+    setup();
+    let asked = 0;
+    const fetchImpl = (async () => { asked++; return new Response(JSON.stringify({ viewers: 1 }), { status: 200 }); }) as unknown as typeof fetch;
+    const link = make(fetchImpl);
+    await link.enable();
+    await link.viewers();
+    await wait(200);
+    expect(asked).toBeLessThanOrEqual(3);
+  });
+
   test('nothing is sent while disabled', async () => {
     setup();
     const { fn, calls } = fakeFetch();

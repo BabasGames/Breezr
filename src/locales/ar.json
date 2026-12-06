@@ -143,6 +143,12 @@
   "web.themeDark": "داكن",
   "web.playing": "قيد التشغيل",
   "web.themeCoverDark": "لون الغلاف الداكن",
+  "settings.general.liveMusicLeft.one": "موسيقى YouTube: يتبقى {count} مقطع جديد اليوم (المقاطع التي وُجدت لا تُحتسب)",
+  "settings.general.liveMusicLeft.other": "موسيقى YouTube: يتبقى {count} مقاطع جديدة اليوم (المقاطع التي وُجدت لا تُحتسب)",
+  "settings.general.liveMusicNone": "موسيقى YouTube: تم بلوغ حد اليوم، تعود موسيقى المقاطع الجديدة نحو {time}",
+  "settings.general.liveMusicLeft.two": "موسيقى YouTube: يتبقى {count} مقاطع جديدة اليوم (المقاطع التي وُجدت لا تُحتسب)",
+  "settings.general.liveMusicLeft.few": "موسيقى YouTube: يتبقى {count} مقاطع جديدة اليوم (المقاطع التي وُجدت لا تُحتسب)",
+  "settings.general.liveMusicLeft.many": "موسيقى YouTube: يتبقى {count} مقاطع جديدة اليوم (المقاطع التي وُجدت لا تُحتسب)",
   "settings.general.liveViewersNone": "لا أحد يتابع رابطك الآن",
   "settings.general.liveViewers.one": "شخص واحد يتابع رابطك الآن",
   "settings.general.liveViewers.two": "شخصان يتابعان رابطك الآن",
@@ -170,6 +176,8 @@
   "web.unmute": "تشغيل الصوت",
   "web.musicOn": "استمع مع الفيديو",
   "web.musicOff": "الكلمات فقط",
+  "web.musicDailyLimit": "تم بلوغ الحد اليومي لـ YouTube: تعود موسيقى المقاطع الجديدة نحو {time}",
+  "web.musicDailyLimitNoTime": "تم بلوغ الحد اليومي لـ YouTube: تعود موسيقى المقاطع الجديدة غدًا",
   "web.musicUnavailable": "الموسيقى غير متاحة لهذا المقطع",
   "web.tapForSound": "انقر لتشغيل الصوت"
 }

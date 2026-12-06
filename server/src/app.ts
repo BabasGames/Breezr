@@ -44,7 +44,10 @@ const MIME: Record<string, string> = {
 };
 
 export interface LyricsSource { lookup(q: LyricsQuery): Promise<{ result: LyricsResult; ok: boolean }> }
-export interface VideoSource { lookup(q: TrackQuery, mayPay?: () => boolean, priority?: boolean): Promise<VideoAnswer> }
+export interface VideoSource {
+  lookup(q: TrackQuery, mayPay?: () => boolean, priority?: boolean): Promise<VideoAnswer>;
+  searchesLeft?(priority: boolean): { left: number; resetAt: number };
+}
 
 class BodyError extends Error {}
 
@@ -288,11 +291,13 @@ export function createApp(opts: {
       return send(res, 403, { error: 'wrong key' });
     }
     const count = () => streamsById.get(id) ?? 0;
+    // The owner also learns how many new tracks can still get music today, for Breezr's settings.
+    const answer = () => ({ viewers: count(), ...(videos.searchesLeft ? { music: videos.searchesLeft(opts.priorityLinks?.has(id) === true) } : {}) });
     const since = Number(url.searchParams.get('since'));
     let waiters = viewerWaiters.get(id);
     if (!url.searchParams.has('since') || since !== count() || (waiters?.size ?? 0) >= MAX_VIEWER_WAITERS
       || viewerWaitersTotal >= MAX_VIEWER_WAITERS_TOTAL) {
-      return send(res, 200, { viewers: count() });
+      return send(res, 200, answer());
     }
     if (!waiters) viewerWaiters.set(id, (waiters = new Set()));
     const mine = waiters;
@@ -306,7 +311,7 @@ export function createApp(opts: {
       clearTimeout(timer);
       mine.delete(done);
       if (mine.size === 0 && viewerWaiters.get(id) === mine) viewerWaiters.delete(id);
-      if (!res.writableEnded && !res.destroyed) send(res, 200, { viewers: count() });
+      if (!res.writableEnded && !res.destroyed) send(res, 200, answer());
     };
     const timer = setTimeout(done, opts.viewerWaitMs ?? VIEWER_WAIT_MS);
     mine.add(done);
@@ -368,7 +373,8 @@ export function createApp(opts: {
       }, mayPay, priority);
       if (answer.status === 'found') return send(res, 200, { videoId: answer.videoId, kind: answer.kind, ratio: answer.ratio });
       if (answer.status === 'none') return send(res, 200, { none: true });
-      send(res, 503, { unavailable: true });
+      // Out for the day: the page says so (and when it comes back) instead of trying again.
+      send(res, 503, answer.dailyLimit ? { unavailable: true, dailyLimit: true, resetAt: opts.videos.searchesLeft?.(priority).resetAt } : { unavailable: true });
     } finally {
       lookupsInFlight--;
     }

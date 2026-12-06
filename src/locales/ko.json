@@ -138,6 +138,9 @@
   "web.themeDark": "다크",
   "web.playing": "재생 중",
   "web.themeCoverDark": "어두운 앨범 커버 색상",
+  "settings.general.liveMusicLeft.one": "YouTube 음악: 오늘 새 곡 {count}곡 더 가능 (이미 찾은 곡은 제외)",
+  "settings.general.liveMusicLeft.other": "YouTube 음악: 오늘 새 곡 {count}곡 더 가능 (이미 찾은 곡은 제외)",
+  "settings.general.liveMusicNone": "YouTube 음악: 오늘 한도에 도달했어요. 새 곡의 음악은 {time}쯤 다시 나와요",
   "settings.general.liveViewersNone": "지금 링크를 보고 있는 사람이 없어요",
   "settings.general.liveViewers.other": "{count}명이 지금 링크를 보고 있어요",
   "tray.nothingPlaying": "재생 중인 곡 없음",
@@ -161,6 +164,8 @@
   "web.unmute": "음소거 해제",
   "web.musicOn": "동영상과 함께 듣기",
   "web.musicOff": "가사만",
+  "web.musicDailyLimit": "YouTube 일일 한도에 도달했어요. 새 곡의 음악은 {time}쯤 다시 나와요",
+  "web.musicDailyLimitNoTime": "YouTube 일일 한도에 도달했어요. 새 곡의 음악은 내일 다시 나와요",
   "web.musicUnavailable": "이 곡의 음악을 사용할 수 없습니다",
   "web.tapForSound": "탭하여 소리 켜기"
 }

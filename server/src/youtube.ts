@@ -3,12 +3,15 @@ import {
   bareTitle, isTopicChannelOf, normalizeName, parseIsoDuration, pickOfficial, pickTopic, type Pick, type TrackQuery, type YtVideo,
 } from './youtube-pick';
 
-export type VideoAnswer = ({ status: 'found' } & Pick) | { status: 'none' } | { status: 'unavailable' };
+/** `dailyLimit`: no new search before YouTube's next day (see `nextQuotaDay`); known tracks still play. */
+export type VideoAnswer = ({ status: 'found' } & Pick) | { status: 'none' } | { status: 'unavailable'; dailyLimit?: true };
 
 /** `ratio`: null when YouTube does not know it, missing on entries saved before it was asked for. */
 interface TrackEntry { videoId: string | null; kind?: 'clip' | 'audio'; ratio?: number | null; fetchedAt: number; usedAt: number }
 interface TopicEntry { channelId: string | null; fetchedAt: number; usedAt: number }
-interface CacheFile { tracks: Record<string, TrackEntry>; topics: Record<string, TopicEntry> }
+/** Today's spending, kept with the cache: a restart must not forget it (it did, and the day's searches ran out). */
+interface Spent { day: string; units: number; searches: number; blocked?: true; searchesBlocked?: true }
+interface CacheFile { tracks: Record<string, TrackEntry>; topics: Record<string, TopicEntry>; spent?: Spent }
 
 const API = 'https://www.googleapis.com/youtube/v3';
 const DAY_MS = 86_400_000;
@@ -17,7 +20,10 @@ const KEEP_MS = 30 * DAY_MS;
 const RETRY_NONE_MS = 7 * DAY_MS;
 const SEARCH_UNITS = 100;
 const VIDEOS_UNITS = 1;
-const MAX_RESULTS = '10';
+// The same price for 50 results as for 10: the official audio is often among them, sparing two more searches.
+const MAX_RESULTS = '50';
+// YouTube's own cap on searches, apart from units (`Search Queries per day`).
+const SEARCHES_PER_DAY = 100;
 
 /**
  * Anyone can publish any state on their own link: a track id alone would let a fake "505" titled otherwise
@@ -25,7 +31,9 @@ const MAX_RESULTS = '10';
  */
 const cacheKey = (q: TrackQuery) => [q.trackId, normalizeName(q.artist), normalizeName(bareTitle(q.title)), q.durationSec].join('|');
 
-class Unavailable extends Error {}
+class Unavailable extends Error {
+  constructor(message: string, readonly dailyLimit = false) { super(message); }
+}
 
 /** YouTube gives the size of an embed that fits in the box asked for: its shape is the video's. */
 function shapeOf(player: Record<string, unknown> | undefined): number | undefined {
@@ -39,6 +47,15 @@ const found = (videoId: string, entry: TrackEntry): VideoAnswer =>
 /** The day YouTube counts quota in: it resets at midnight in California. */
 const quotaDay = (t: number) => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Los_Angeles' }).format(t);
 
+/** When YouTube's next day starts (midnight in California), as a timestamp. */
+export function nextQuotaDay(t: number): number {
+  const parts = Object.fromEntries(new Intl.DateTimeFormat('en-US', {
+    timeZone: 'America/Los_Angeles', hourCycle: 'h23', year: 'numeric', month: 'numeric', day: 'numeric', hour: 'numeric', minute: 'numeric', second: 'numeric',
+  }).formatToParts(t).map((p) => [p.type, Number(p.value)]));
+  const offset = Date.UTC(parts.year, parts.month - 1, parts.day, parts.hour, parts.minute, parts.second) - Math.floor(t / 1000) * 1000;
+  return Date.UTC(parts.year, parts.month - 1, parts.day + 1) - offset;
+}
+
 /**
  * Finds the official YouTube video of a track (Data API v3), at most once per track: answers are kept on disk,
  * re-checked after 30 days. Never spends past `dailyBudget` units, and the key never reaches a log line.
@@ -47,39 +64,43 @@ export function createVideoService(opts: {
   fetch: typeof fetch; key: string | null; file: string; now?: () => number; timeoutMs?: number; dailyBudget?: number;
   /** Units only the owner's own links may spend: strangers cannot leave them without music for the day. */
   reserve?: number;
+  dailySearches?: number;
+  /** Searches kept for the owner's own links, as `reserve` for units. */
+  searchReserve?: number;
   log?: (msg: string) => void;
 }) {
   const now = opts.now ?? Date.now;
   const timeoutMs = opts.timeoutMs ?? 8000;
   const budget = opts.dailyBudget ?? 9500;
   const reserve = opts.reserve ?? 4000;
+  const dailySearches = opts.dailySearches ?? SEARCHES_PER_DAY;
+  const searchReserve = opts.searchReserve ?? 30;
   const log = opts.log ?? ((msg: string) => console.error(msg));
   let cache: CacheFile = { tracks: {}, topics: {} };
-  let day = quotaDay(now());
-  let units = 0;
-  // Google said the day's quota is gone: no call until its next day.
-  let blockedDay: string | null = null;
   const inFlight = new Map<string, Promise<VideoAnswer>>();
   let dirty = false;
   let writing: Promise<void> | null = null;
 
-  const rollDay = () => {
+  /** Today's spending; a new day starts from zero. */
+  const spent = (): Spent => {
     const today = quotaDay(now());
-    if (today !== day) {
-      day = today;
-      units = 0;
-    }
-    return today;
+    if (cache.spent?.day !== today) cache.spent = { day: today, units: 0, searches: 0 };
+    return cache.spent;
   };
 
-  function spend(cost: number, priority: boolean) {
-    if (blockedDay === rollDay()) throw new Unavailable('quota exceeded');
-    if (units + cost > (priority ? budget : budget - reserve)) throw new Unavailable('daily budget reached');
-    units += cost;
+  function spend(cost: number, priority: boolean, search: boolean) {
+    const s = spent();
+    // Google said the day's quota (or its searches) is gone: no such call before its next day.
+    if (s.blocked || (search && s.searchesBlocked)) throw new Unavailable('quota exceeded', true);
+    if (s.units + cost > (priority ? budget : budget - reserve)) throw new Unavailable('daily budget reached', true);
+    if (search && s.searches >= (priority ? dailySearches : dailySearches - searchReserve)) throw new Unavailable('daily searches reached', true);
+    s.units += cost;
+    if (search) s.searches++;
+    dirty = true;
   }
 
   async function call(path: 'search' | 'videos', params: Record<string, string>, cost: number, priority: boolean): Promise<Record<string, unknown>> {
-    spend(cost, priority);
+    spend(cost, priority, path === 'search');
     const url = new URL(`${API}/${path}`);
     for (const [k, v] of Object.entries(params)) url.searchParams.set(k, v);
     url.searchParams.set('key', opts.key as string);
@@ -103,7 +124,10 @@ export function createVideoService(opts: {
       } catch {
         // No JSON body: the status says enough.
       }
-      if (reason === 'quotaExceeded' || reason === 'dailyLimitExceeded') blockedDay = rollDay();
+      if (reason === 'quotaExceeded' || reason === 'dailyLimitExceeded') spent().blocked = true;
+      // The search cap answers 429 rateLimitExceeded: asking again before tomorrow only gets refused.
+      if (path === 'search' && res.status === 429) spent().searchesBlocked = true;
+      if (res.status === 429 || res.status === 403) void persist();
       log(`youtube: ${path} answered ${res.status}${reason ? ` (${reason})` : ''}`);
       throw new Unavailable(`http ${res.status}`);
     }
@@ -151,8 +175,10 @@ export function createVideoService(opts: {
 
   async function search(q: TrackQuery, priority: boolean): Promise<Pick | null> {
     const title = bareTitle(q.title);
-    const official = pickOfficial(await searchVideos({ q: `${q.artist} ${title}` }, priority), q);
+    const results = await searchVideos({ q: `${q.artist} ${title}` }, priority);
+    const official = pickOfficial(results, q) ?? pickTopic(results, q);
     if (official) return official;
+    // Last resort, two more searches: the artist's YouTube Music channel, then the track in it.
     const channelId = await topicChannel(q.artist, priority);
     if (!channelId) return null;
     return pickTopic(await searchVideos({ q: title, channelId }, priority), q);
@@ -183,9 +209,10 @@ export function createVideoService(opts: {
       return pick ? { status: 'found', ...pick } : { status: 'none' };
     } catch (e) {
       if (!(e instanceof Unavailable)) log('youtube: lookup failed');
+      const dailyLimit = e instanceof Unavailable && e.dailyLimit;
       // Only its shape was missing: the video plays all the same.
       if (known?.videoId && now() - known.fetchedAt <= KEEP_MS) return found(known.videoId, known);
-      return { status: 'unavailable' };
+      return dailyLimit ? { status: 'unavailable', dailyLimit } : { status: 'unavailable' };
     }
   }
 
@@ -228,7 +255,7 @@ export function createVideoService(opts: {
     async load(): Promise<void> {
       try {
         const raw = JSON.parse(await readFile(opts.file, 'utf-8')) as Partial<CacheFile>;
-        cache = { tracks: raw.tracks ?? {}, topics: raw.topics ?? {} };
+        cache = { tracks: raw.tracks ?? {}, topics: raw.topics ?? {}, ...(raw.spent ? { spent: raw.spent } : {}) };
       } catch (e) {
         if ((e as { code?: string }).code !== 'ENOENT') log(`youtube: cache unreadable, starting empty: ${String(e)}`);
       }
@@ -264,8 +291,14 @@ export function createVideoService(opts: {
     },
 
     unitsToday(): number {
-      rollDay();
-      return units;
+      return spent().units;
+    },
+
+    /** New tracks that can still be looked up today (one search each, mostly), and when that starts again. */
+    searchesLeft(priority: boolean): { left: number; resetAt: number } {
+      const s = spent();
+      const left = s.blocked || s.searchesBlocked ? 0 : (priority ? dailySearches : dailySearches - searchReserve) - s.searches;
+      return { left: opts.key ? Math.max(0, left) : 0, resetAt: nextQuotaDay(now()) };
     },
   };
 }

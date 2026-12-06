@@ -139,6 +139,9 @@
   "web.themeDark": "Escuro",
   "web.playing": "Tocando",
   "web.themeCoverDark": "Capa escura",
+  "settings.general.liveMusicLeft.one": "Música do YouTube: mais {count} faixa nova hoje (faixas já encontradas não contam)",
+  "settings.general.liveMusicLeft.other": "Música do YouTube: mais {count} faixas novas hoje (faixas já encontradas não contam)",
+  "settings.general.liveMusicNone": "Música do YouTube: limite do dia atingido, as novas faixas voltam a ter música por volta das {time}",
   "settings.general.liveViewersNone": "Ninguém está acompanhando seu link agora",
   "settings.general.liveViewers.one": "{count} pessoa está acompanhando seu link agora",
   "settings.general.liveViewers.other": "{count} pessoas estão acompanhando seu link agora",
@@ -163,6 +166,8 @@
   "web.unmute": "Ativar som",
   "web.musicOn": "Ouvir com o vídeo",
   "web.musicOff": "Só a letra",
+  "web.musicDailyLimit": "O limite diário do YouTube foi atingido: a música das novas faixas volta por volta das {time}",
+  "web.musicDailyLimitNoTime": "O limite diário do YouTube foi atingido: a música das novas faixas volta amanhã",
   "web.musicUnavailable": "Música indisponível para esta faixa",
   "web.tapForSound": "Toque para ativar o som"
 }

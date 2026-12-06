@@ -109,7 +109,9 @@ export function registerSettings(app: Electron.App, win: BrowserWindow, state: T
 
   ipcMain.handle('breezr:live:viewers', async (event) => {
     if (!trusted(event)) throw new Error('Untrusted sender');
-    return { viewers: Config.get(app, 'live_link') ? await liveLink(app).viewers() : null };
+    if (!Config.get(app, 'live_link')) return { viewers: null, music: null };
+    const viewers = await liveLink(app).viewers();
+    return { viewers, music: liveLink(app).music() };
   });
 
   ipcMain.handle('breezr:live:renew', async (event) => {

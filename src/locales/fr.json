@@ -139,6 +139,9 @@
   "web.themeDark": "Sombre",
   "web.playing": "En lecture",
   "web.themeCoverDark": "Pochette sombre",
+  "settings.general.liveMusicLeft.one": "Musique YouTube : encore {count} nouveau morceau aujourd'hui (les morceaux déjà trouvés ne comptent pas)",
+  "settings.general.liveMusicLeft.other": "Musique YouTube : encore {count} nouveaux morceaux aujourd'hui (les morceaux déjà trouvés ne comptent pas)",
+  "settings.general.liveMusicNone": "Musique YouTube : limite du jour atteinte, les nouveaux morceaux retrouvent la musique vers {time}",
   "settings.general.liveViewersNone": "Personne ne suit votre lien en ce moment",
   "settings.general.liveViewers.one": "{count} personne suit votre lien en ce moment",
   "settings.general.liveViewers.other": "{count} personnes suivent votre lien en ce moment",
@@ -163,6 +166,8 @@
   "web.unmute": "Remettre le son",
   "web.musicOn": "Écouter la musique et voir la vidéo",
   "web.musicOff": "Paroles seules",
+  "web.musicDailyLimit": "Limite quotidienne de YouTube atteinte : la musique des nouveaux morceaux revient vers {time}",
+  "web.musicDailyLimitNoTime": "Limite quotidienne de YouTube atteinte : la musique des nouveaux morceaux revient demain",
   "web.musicUnavailable": "Musique indisponible pour ce morceau",
   "web.tapForSound": "Touchez pour activer le son"
 }

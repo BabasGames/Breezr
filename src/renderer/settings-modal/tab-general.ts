@@ -48,19 +48,26 @@ export function renderGeneral(ctx: ModalContext): HTMLElement {
     return h('div', { class: 'setting url-row' }, field, h('div', { class: 'setting-control' }, copy, renew));
   };
 
-  /** "3 people are following your link right now", refreshed while the settings stay open. */
+  /**
+   * "3 people are following your link right now", and how many new tracks can still get YouTube music today,
+   * refreshed while the settings stay open.
+   */
   const viewersLine = () => {
     const line = h('p', { class: 'status viewers', role: 'status' });
+    const musicLine = h('p', { class: 'status viewers' });
     const refresh = () => {
       if (!line.isConnected && line.dataset.started) return clearInterval(timer);
       line.dataset.started = '1';
-      void bridge().live.viewers().then(({ viewers }) => {
+      void bridge().live.viewers().then(({ viewers, music }) => {
         line.textContent = viewers === null ? '' : viewers === 0 ? t('settings.general.liveViewersNone') : t('settings.general.liveViewers', { count: viewers });
+        musicLine.textContent = !music ? ''
+          : music.left > 0 ? t('settings.general.liveMusicLeft', { count: music.left })
+            : t('settings.general.liveMusicNone', { time: new Intl.DateTimeFormat(document.documentElement.lang || undefined, { hour: 'numeric', minute: '2-digit' }).format(music.resetAt) });
       }).catch(() => undefined);
     };
     const timer = setInterval(refresh, 30_000);
     refresh();
-    return line;
+    return h('div', {}, line, musicLine);
   };
 
   return h('div', {},

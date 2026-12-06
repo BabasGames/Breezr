@@ -26,10 +26,12 @@ const videoLookups: TrackQuery[] = [];
 const priorities: boolean[] = [];
 // Track ids decide the fake answer: 1 found, 3 none, anything else unavailable.
 const videos = {
+  searchesLeft: (priority: boolean) => ({ left: priority ? 70 : 40, resetAt: 1234 }),
   lookup: async (q: TrackQuery, mayPay?: () => boolean, priority?: boolean): Promise<VideoAnswer> => {
     videoLookups.push(q);
     priorities.push(priority === true);
     // Track ids from 100 on stand for tracks nobody looked up yet: they need a paid search.
+    if (q.trackId === '42') return { status: 'unavailable', dailyLimit: true };
     if (Number(q.trackId) >= 100) return mayPay?.() ? { status: 'found', videoId: `v${q.trackId}`, kind: 'clip' } : { status: 'unavailable' };
     if (q.trackId === '1') return { status: 'found', videoId: '5NV6Rdv1a3I', kind: 'audio' };
     return q.trackId === '3' ? { status: 'none' } : { status: 'unavailable' };
@@ -210,6 +212,13 @@ describe('page and lyrics', () => {
     const long = { title: '歌'.repeat(300), artists: '歌'.repeat(300), album: '歌'.repeat(300) };
     const track = { ...state().track, ...long };
     expect((await putFrom('Longtitle1', { ...state(), track, next: { ...track, id: '2' } })).status).toBe(204);
+  });
+
+  test('video: out of searches for the day, the page learns it and when music comes back', async () => {
+    await putFrom('Dailylim01', { ...state(), track: { ...state().track, id: '42' } });
+    const res = await fetch(`${base}/api/live/Dailylim01/video?track=42`, { headers: { 'x-forwarded-for': '198.51.100.41' } });
+    expect(res.status).toBe(503);
+    expect(await res.json()).toEqual({ unavailable: true, dailyLimit: true, resetAt: 1234 });
   });
 
   test('video: the search uses the main artist', async () => {

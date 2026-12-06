@@ -39,6 +39,14 @@ async function start() {
   async function trackVideo(forTrack: string, retry = true): Promise<{ videoId: string; ratio?: number } | null> {
     try {
       const res = await fetch(`/api/live/${id}/video?track=${encodeURIComponent(forTrack)}`);
+      if (res.status === 503) {
+        const body = (await res.clone().json().catch(() => ({}))) as { dailyLimit?: boolean; resetAt?: number };
+        // Out of searches for the day: trying again would not help, and the viewer learns when music comes back.
+        if (body.dailyLimit) {
+          if (forTrack === trackId) view.setMusicLimit(typeof body.resetAt === 'number' ? body.resetAt : null);
+          return null;
+        }
+      }
       if ((res.status === 429 || res.status === 503) && retry) {
         await new Promise((r) => setTimeout(r, 4000));
         return forTrack === trackId || forTrack === live?.state.next?.id ? trackVideo(forTrack, false) : null;
@@ -54,7 +62,10 @@ async function start() {
   const audio = createAudio({
     trackVideo: async (forTrack) => {
       const video = await videosAhead.take(forTrack);
-      if (video && forTrack === trackId) view.setVideoShape(video.ratio);
+      if (video && forTrack === trackId) {
+        view.setVideoShape(video.ratio);
+        view.setMusicLimit(undefined);
+      }
       return video;
     },
     player: (first) => loadYouTubePlayer(document.getElementById('video') as HTMLElement, first, {

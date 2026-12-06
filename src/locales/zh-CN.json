@@ -138,6 +138,9 @@
   "web.themeDark": "深色",
   "web.playing": "正在播放",
   "web.themeCoverDark": "深色封面颜色",
+  "settings.general.liveMusicLeft.one": "YouTube 音乐：今天还可以为 {count} 首新曲目找到音乐（已找到的不算）",
+  "settings.general.liveMusicLeft.other": "YouTube 音乐：今天还可以为 {count} 首新曲目找到音乐（已找到的不算）",
+  "settings.general.liveMusicNone": "YouTube 音乐：已达到今日上限，新曲目的音乐将在 {time} 左右恢复",
   "settings.general.liveViewersNone": "现在没有人在关注你的链接",
   "settings.general.liveViewers.other": "{count} 人正在关注你的链接",
   "tray.nothingPlaying": "没有正在播放",
@@ -161,6 +164,8 @@
   "web.unmute": "取消静音",
   "web.musicOn": "边听边看视频",
   "web.musicOff": "仅歌词",
+  "web.musicDailyLimit": "已达到 YouTube 每日上限：新曲目的音乐将在 {time} 左右恢复",
+  "web.musicDailyLimitNoTime": "已达到 YouTube 每日上限：新曲目的音乐将在明天恢复",
   "web.musicUnavailable": "此曲目无法播放音乐",
   "web.tapForSound": "点按以开启声音"
 }

@@ -5,6 +5,8 @@ import {
 import { log as defaultLog } from './log';
 
 interface Credentials { id: string; secret: string }
+/** New tracks that can still get YouTube music today, and when that starts again (server time). */
+export interface MusicBudget { left: number; resetAt: number }
 interface LinkFile extends Partial<Credentials> { pendingDelete?: Credentials[] }
 
 const REQUEST_TIMEOUT_MS = 5000;
@@ -14,6 +16,7 @@ const VIEWERS_WATCH_IDLE_MS = 15_000;
 // The server holds a ?since= request up to 25 s: give it room before calling it lost.
 const VIEWERS_WAIT_TIMEOUT_MS = 35_000;
 const VIEWERS_RETRY_MS = 5000;
+const VIEWERS_QUICK_MS = 1000;
 // The next track is only announced near the end: by then it rarely changes, and the queue stays private until then.
 const ANNOUNCE_NEXT_MS = 30_000;
 
@@ -55,6 +58,8 @@ export function createLiveLink(opts: {
   let lastSentAt = 0;
   let pending: ReturnType<typeof setTimeout> | undefined;
   let known: { id: string; count: number } | null = null;
+  // Comes with every viewer count; null until the server says (an older server never does).
+  let music: MusicBudget | null = null;
   let lastAsked = 0;
   let watching = false;
   let stopped = false;
@@ -154,7 +159,9 @@ export function createLiveLink(opts: {
         headers: { Authorization: `Bearer ${creds.secret}` }, signal: AbortSignal.timeout(timeoutMs),
       });
       if (!res.ok) return null;
-      const body = (await res.json()) as { viewers?: unknown };
+      const body = (await res.json()) as { viewers?: unknown; music?: { left?: unknown; resetAt?: unknown } };
+      const m = body.music;
+      music = m && typeof m.left === 'number' && typeof m.resetAt === 'number' ? { left: m.left, resetAt: m.resetAt } : null;
       return typeof body.viewers === 'number' ? body.viewers : null;
     } catch {
       return null;
@@ -167,10 +174,14 @@ export function createLiveLink(opts: {
     watching = true;
     try {
       while (!stopped && now() - lastAsked <= VIEWERS_WATCH_IDLE_MS && credentials()?.id === creds.id && known?.id === creds.id) {
-        const count = await readViewers(creds, known.count, VIEWERS_WAIT_TIMEOUT_MS);
-        if (count === null) {
+        const asked = now();
+        const before = known.count;
+        const count = await readViewers(creds, before, VIEWERS_WAIT_TIMEOUT_MS);
+        // A failure, or an answer at once with nothing new (the server is not holding the request, e.g. too many
+        // waiting for this link): pause, or this loop would ask again and again.
+        if (count === null || (count === before && now() - asked < VIEWERS_QUICK_MS)) {
           await new Promise((r) => setTimeout(r, VIEWERS_RETRY_MS));
-          continue;
+          if (count === null) continue;
         }
         if (known?.id === creds.id) known = { id: creds.id, count };
       }
@@ -186,6 +197,8 @@ export function createLiveLink(opts: {
     },
     enable,
     disable,
+    /** What the last viewer count said about today's music (see MusicBudget); null when unknown. */
+    music: (): MusicBudget | null => (credentials() ? music : null),
     async renew(): Promise<string> {
       await disable();
       return enable();

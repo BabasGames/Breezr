@@ -138,6 +138,9 @@
   "web.themeDark": "Koyu",
   "web.playing": "Çalıyor",
   "web.themeCoverDark": "Koyu kapak rengi",
+  "settings.general.liveMusicLeft.one": "YouTube müziği: bugün {count} yeni parça daha (bulunmuş parçalar sayılmaz)",
+  "settings.general.liveMusicLeft.other": "YouTube müziği: bugün {count} yeni parça daha (bulunmuş parçalar sayılmaz)",
+  "settings.general.liveMusicNone": "YouTube müziği: günlük sınıra ulaşıldı, yeni parçaların müziği {time} civarında geri gelir",
   "settings.general.liveViewersNone": "Şu anda bağlantını kimse takip etmiyor",
   "settings.general.liveViewers.one": "Şu anda {count} kişi bağlantını takip ediyor",
   "settings.general.liveViewers.other": "Şu anda {count} kişi bağlantını takip ediyor",
@@ -162,6 +165,8 @@
   "web.unmute": "Sesi aç",
   "web.musicOn": "Videoyla dinle",
   "web.musicOff": "Yalnızca sözler",
+  "web.musicDailyLimit": "YouTube'un günlük sınırına ulaşıldı: yeni parçaların müziği {time} civarında geri gelir",
+  "web.musicDailyLimitNoTime": "YouTube'un günlük sınırına ulaşıldı: yeni parçaların müziği yarın geri gelir",
   "web.musicUnavailable": "Bu parça için müzik yok",
   "web.tapForSound": "Sesi açmak için dokun"
 }
