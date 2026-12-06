@@ -21,6 +21,8 @@ const MAX_LOOKUPS_IN_FLIGHT = 20;
 const VIEWER_WAIT_MS = 25_000;
 const MAX_VIEWER_WAITERS = 4;
 const MAX_VIEWER_WAITERS_TOTAL = 2000;
+// A track skipped within this long never costs a YouTube search: a new search waits until it has played that long.
+const SKIP_GRACE_MS = 4000;
 const REPO_URL = 'https://github.com/BabasGames/Breezr';
 
 const SECURITY_HEADERS: Record<string, string> = {
@@ -124,6 +126,7 @@ export function createApp(opts: {
   /** The server owner's own links: they spend the reserved quota and skip the paid-search limits. */
   priorityLinks?: ReadonlySet<string>;
   viewerWaitMs?: number;
+  skipGraceMs?: number;
 }): RequestListener {
   const { store, lyrics, videos, publicDir } = opts;
   const now = opts.now ?? Date.now;
@@ -150,6 +153,9 @@ export function createApp(opts: {
     for (const write of writersById.get(id) ?? []) write(snap);
   };
   let lookupsInFlight = 0;
+  const skipGraceMs = opts.skipGraceMs ?? SKIP_GRACE_MS;
+  // When each link's current track started, as the server saw it (memory only).
+  const trackStarts = new Map<string, { trackId: string; at: number }>();
   // Owners waiting for their link's count to change (see viewersRoute).
   const viewerWaiters = new Map<string, Set<() => void>>();
   let viewerWaitersTotal = 0;
@@ -214,6 +220,9 @@ export function createApp(opts: {
     if (!state) return send(res, 400, { error: 'invalid state' });
     if (!authorize(req, res, id, secret)) return;
     const result = await store.put(id, secret, state);
+    if ((result === 'ok' || result === 'created') && trackStarts.get(id)?.trackId !== state.track.id) {
+      trackStarts.set(id, { trackId: state.track.id, at: now() });
+    }
     if (result === 'forbidden') return send(res, 403, { error: 'wrong key' });
     if (result === 'gone') return send(res, 410, { error: 'link deleted' });
     if (result === 'full') return send(res, 507, { error: 'full' });
@@ -367,12 +376,19 @@ export function createApp(opts: {
       const priority = opts.priorityLinks?.has(id) === true;
       // The full title: the picking rules tell "505 (Live)" from "505" with it; the search itself strips it.
       // A stranger's requester budget is taken before the link's: one that is spent must not use up the link's.
-      const mayPay = priority ? () => true : () => paidPerIp.take(ip) && paidPerLink.take(id);
+      // A track that just started may be skipped at once: a new search waits a little (the page asks again).
+      // The announced next track has played to its end: no wait.
+      const started = trackStarts.get(id);
+      const waitMs = track.id === started?.trackId ? started.at + skipGraceMs - now() : 0;
+      let tooEarly = false;
+      const allowed = priority ? () => true : () => paidPerIp.take(ip) && paidPerLink.take(id);
+      const mayPay = () => (waitMs > 0 ? ((tooEarly = true), false) : allowed());
       const answer = await videos.lookup({
         trackId: track.id, artist: mainArtist(track.artists), title: track.title, durationSec: Math.round(track.duration / 1000),
       }, mayPay, priority);
       if (answer.status === 'found') return send(res, 200, { videoId: answer.videoId, kind: answer.kind, ratio: answer.ratio });
       if (answer.status === 'none') return send(res, 200, { none: true });
+      if (tooEarly) return send(res, 425, { retryInMs: waitMs });
       // Out for the day: the page says so (and when it comes back) instead of trying again.
       send(res, 503, answer.dailyLimit ? { unavailable: true, dailyLimit: true, resetAt: opts.videos.searchesLeft?.(priority).resetAt } : { unavailable: true });
     } finally {

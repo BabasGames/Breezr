@@ -39,6 +39,12 @@ async function start() {
   async function trackVideo(forTrack: string, retry = true): Promise<{ videoId: string; ratio?: number } | null> {
     try {
       const res = await fetch(`/api/live/${id}/video?track=${encodeURIComponent(forTrack)}`);
+      // The track just started and may be skipped: the server asks to wait before spending a search on it.
+      if (res.status === 425) {
+        const body = (await res.json().catch(() => ({}))) as { retryInMs?: number };
+        await new Promise((r) => setTimeout(r, Math.min(Math.max(body.retryInMs ?? 1000, 200), 5000)));
+        return forTrack === trackId ? trackVideo(forTrack, retry) : null;
+      }
       if (res.status === 503) {
         const body = (await res.clone().json().catch(() => ({}))) as { dailyLimit?: boolean; resetAt?: number };
         // Out of searches for the day: trying again would not help, and the viewer learns when music comes back.

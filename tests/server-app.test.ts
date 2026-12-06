@@ -52,7 +52,7 @@ beforeAll(async () => {
   writeFileSync(join(publicDir, 'assets', 'app.js'), 'console.log(1)');
   const store = new LiveStore({ file: join(dir, 'ids.json') });
   const lyrics = { lookup: async (q: (typeof lookups)[number]) => { lookups.push(q); return { result: { kind: 'plain' as const, text: 'La la' }, ok: true }; } };
-  server = createServer(createApp({ store, lyrics, videos, publicDir }));
+  server = createServer(createApp({ store, lyrics, videos, publicDir, skipGraceMs: 0 }));
   await new Promise<void>((r) => server.listen(0, '127.0.0.1', r));
   base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
 });
@@ -256,7 +256,7 @@ describe('abuse', () => {
   beforeAll(async () => {
     dir2 = mkdtempSync(join(tmpdir(), 'breezr-abuse-'));
     const store = new LiveStore({ file: join(dir2, 'ids.json') });
-    server2 = createServer(createApp({ store, lyrics: { lookup: async () => ({ result: { kind: 'none' as const }, ok: false }) }, videos, publicDir: dir2 }));
+    server2 = createServer(createApp({ store, lyrics: { lookup: async () => ({ result: { kind: 'none' as const }, ok: false }) }, videos, publicDir: dir2, skipGraceMs: 0 }));
     await new Promise<void>((r) => server2.listen(0, '127.0.0.1', r));
     base2 = `http://127.0.0.1:${(server2.address() as AddressInfo).port}`;
   });
@@ -540,6 +540,47 @@ describe('viewer count on the page', () => {
   });
 });
 
+describe('skipped tracks', () => {
+  let dir7 = '';
+  let server7: Server;
+  let base7 = '';
+  const clock = { now: Date.now() };
+  beforeAll(async () => {
+    dir7 = mkdtempSync(join(tmpdir(), 'breezr-skip-'));
+    const store = new LiveStore({ file: join(dir7, 'ids.json'), now: () => clock.now });
+    server7 = createServer(createApp({ store, lyrics: { lookup: async () => ({ result: { kind: 'none' as const }, ok: true }) }, videos, publicDir: dir7, now: () => clock.now, skipGraceMs: 4000 }));
+    await new Promise<void>((r) => server7.listen(0, '127.0.0.1', r));
+    base7 = `http://127.0.0.1:${(server7.address() as AddressInfo).port}`;
+  });
+  afterAll(() => {
+    server7.closeAllConnections();
+    server7.close();
+    rmSync(dir7, { recursive: true, force: true });
+  });
+  const play = (track: string, next?: string) => fetch(`${base7}/api/live/Skipped001`, {
+    method: 'PUT', headers: { 'content-type': 'application/json', authorization: `Bearer ${SECRET}` },
+    body: JSON.stringify({ ...state(), track: { ...state().track, id: track }, ...(next ? { next: { ...state().track, id: next } } : {}) }),
+  });
+  const ask = (track: string) => fetch(`${base7}/api/live/Skipped001/video?track=${track}`);
+
+  test('a new search waits until the track has played a few seconds; the page is told when to ask again', async () => {
+    await play('700');
+    clock.now += 1000;
+    const early = await ask('700');
+    expect(early.status).toBe(425);
+    expect(await early.json()).toEqual({ retryInMs: 3000 });
+    clock.now += 3000;
+    expect((await ask('700')).status).toBe(200);
+  });
+
+  test('a known track plays at once, and the announced next one is prepared at once', async () => {
+    await play('1');
+    expect((await ask('1')).status).toBe(200);
+    await play('701', '702');
+    expect((await ask('702')).status).toBe(200);
+  });
+});
+
 describe('paid video searches', () => {
   let dir6 = '';
   let server6: Server;
@@ -548,7 +589,7 @@ describe('paid video searches', () => {
   beforeAll(async () => {
     dir6 = mkdtempSync(join(tmpdir(), 'breezr-paid-'));
     const store = new LiveStore({ file: join(dir6, 'ids.json') });
-    server6 = createServer(createApp({ store, lyrics: { lookup: async () => ({ result: { kind: 'none' as const }, ok: true }) }, videos, publicDir: dir6, now: () => clock.now, priorityLinks: new Set(['Owner00001']) }));
+    server6 = createServer(createApp({ store, lyrics: { lookup: async () => ({ result: { kind: 'none' as const }, ok: true }) }, videos, publicDir: dir6, now: () => clock.now, priorityLinks: new Set(['Owner00001']), skipGraceMs: 0 }));
     await new Promise<void>((r) => server6.listen(0, '127.0.0.1', r));
     base6 = `http://127.0.0.1:${(server6.address() as AddressInfo).port}`;
   });
