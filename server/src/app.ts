@@ -162,6 +162,31 @@ export function createApp(opts: {
   const wakeViewerWaiters = (id: string) => {
     for (const wake of viewerWaiters.get(id) ?? []) wake();
   };
+  // Per link, tracks the viewers asked music for and got none, or hit the day's limit (memory only). Kept for the
+  // current and the announced next track, so the owner hears about the one playing.
+  type NoMusic = 'none' | 'limit';
+  const noMusic = new Map<string, Map<string, NoMusic>>();
+  const noteMusic = (id: string, trackId: string, note: NoMusic | null) => {
+    const notes = noMusic.get(id) ?? new Map<string, NoMusic>();
+    if ((notes.get(trackId) ?? null) === note) return;
+    if (note) notes.set(trackId, note);
+    else notes.delete(trackId);
+    if (notes.size) noMusic.set(id, notes);
+    else noMusic.delete(id);
+    wakeViewerWaiters(id);
+  };
+  /** The note for the track playing now, if any. */
+  const currentNote = (id: string): { trackId: string; state: NoMusic } | undefined => {
+    const snap = store.get(id);
+    if (snap.status !== 'live') return undefined;
+    const trackId = snap.state.track.id;
+    const state = noMusic.get(id)?.get(trackId);
+    return state ? { trackId, state } : undefined;
+  };
+  const noteKey = (id: string) => {
+    const note = currentNote(id);
+    return note ? `${note.trackId}:${note.state}` : '';
+  };
 
   /** 'ok' when the caller may write `id`, otherwise the response already sent. */
   function authorize(req: IncomingMessage, res: ServerResponse, id: string, secret: string): boolean {
@@ -222,6 +247,13 @@ export function createApp(opts: {
     const result = await store.put(id, secret, state);
     if ((result === 'ok' || result === 'created') && trackStarts.get(id)?.trackId !== state.track.id) {
       trackStarts.set(id, { trackId: state.track.id, at: now() });
+      const notes = noMusic.get(id);
+      for (const trackId of notes?.keys() ?? []) {
+        if (trackId !== state.track.id && trackId !== state.next?.id) notes!.delete(trackId);
+      }
+      if (notes && !notes.size) noMusic.delete(id);
+      // The owner's waiting request learns the new track's note (or that there is none).
+      wakeViewerWaiters(id);
     }
     if (result === 'forbidden') return send(res, 403, { error: 'wrong key' });
     if (result === 'gone') return send(res, 410, { error: 'link deleted' });
@@ -238,6 +270,7 @@ export function createApp(opts: {
     const result = await store.remove(id, secret);
     if (result === 'forbidden') return send(res, 403, { error: 'wrong key' });
     if (result === 'missing') return send(res, 404, { status: 'unknown' });
+    noMusic.delete(id);
     send(res, 204);
   }
 
@@ -301,10 +334,21 @@ export function createApp(opts: {
     }
     const count = () => streamsById.get(id) ?? 0;
     // The owner also learns how many new tracks can still get music today, for Breezr's settings.
-    const answer = () => ({ viewers: count(), ...(videos.searchesLeft ? { music: videos.searchesLeft(opts.priorityLinks?.has(id) === true) } : {}) });
+    // ...and whether its viewers got no music for the track playing now.
+    const answer = () => {
+      const video = currentNote(id);
+      return {
+        viewers: count(),
+        ...(videos.searchesLeft ? { music: videos.searchesLeft(opts.priorityLinks?.has(id) === true) } : {}),
+        ...(video ? { video } : {}),
+      };
+    };
     const since = Number(url.searchParams.get('since'));
+    // Breezr sends the note it knows (empty: none); an older Breezr sends nothing and is not held for notes.
+    const knownNote = url.searchParams.get('video');
     let waiters = viewerWaiters.get(id);
-    if (!url.searchParams.has('since') || since !== count() || (waiters?.size ?? 0) >= MAX_VIEWER_WAITERS
+    if (!url.searchParams.has('since') || since !== count() || (knownNote !== null && knownNote !== noteKey(id))
+      || (waiters?.size ?? 0) >= MAX_VIEWER_WAITERS
       || viewerWaitersTotal >= MAX_VIEWER_WAITERS_TOTAL) {
       return send(res, 200, answer());
     }
@@ -387,10 +431,17 @@ export function createApp(opts: {
         trackId: track.id, artist: mainArtist(track.artists), title: track.title, durationSec: Math.round(track.duration / 1000),
         ...(track.isrc ? { isrc: track.isrc } : {}),
       }, mayPay, priority);
-      if (answer.status === 'found') return send(res, 200, { videoId: answer.videoId, kind: answer.kind, ratio: answer.ratio });
-      if (answer.status === 'none') return send(res, 200, { none: true });
+      if (answer.status === 'found') {
+        noteMusic(id, track.id, null);
+        return send(res, 200, { videoId: answer.videoId, kind: answer.kind, ratio: answer.ratio });
+      }
+      if (answer.status === 'none') {
+        noteMusic(id, track.id, 'none');
+        return send(res, 200, { none: true });
+      }
       if (tooEarly) return send(res, 425, { retryInMs: waitMs });
       // Out for the day: the page says so (and when it comes back) instead of trying again.
+      if (answer.dailyLimit) noteMusic(id, track.id, 'limit');
       send(res, 503, answer.dailyLimit ? { unavailable: true, dailyLimit: true, resetAt: opts.videos.searchesLeft?.(priority).resetAt } : { unavailable: true });
     } finally {
       lookupsInFlight--;

@@ -650,3 +650,73 @@ describe('paid video searches', () => {
     expect(priorities.at(-1)).toBe(true);
   });
 });
+
+describe('no-music note for the owner', () => {
+  const from = { 'x-forwarded-for': '198.51.100.77' };
+  const owner = { ...from, authorization: `Bearer ${SECRET}` };
+  const play = (id: string, track: string, next?: string) => fetch(`${base}/api/live/${id}`, {
+    method: 'PUT', headers: { ...owner, 'content-type': 'application/json' },
+    body: JSON.stringify({ ...state(), track: { ...state().track, id: track }, ...(next ? { next: { ...state().track, id: next } } : {}) }),
+  });
+  const video = (id: string, track: string) => fetch(`${base}/api/live/${id}/video?track=${track}`, { headers: from });
+  const viewers = async (id: string, query = '') => (await fetch(`${base}/api/live/${id}/viewers${query}`, { headers: owner })).json();
+
+  test('a none answer is reported to the owner', async () => {
+    await play('Nomusic001', '3');
+    await video('Nomusic001', '3');
+    expect((await viewers('Nomusic001')).video).toEqual({ trackId: '3', state: 'none' });
+  });
+
+  test('the daily limit is reported as limit', async () => {
+    await play('Nomusic002', '42');
+    await video('Nomusic002', '42');
+    expect((await viewers('Nomusic002')).video).toEqual({ trackId: '42', state: 'limit' });
+  });
+
+  test('a busy or other refusal reports nothing', async () => {
+    await play('Nomusic003', '2');
+    expect((await video('Nomusic003', '2')).status).toBe(503);
+    expect((await viewers('Nomusic003')).video).toBeUndefined();
+  });
+
+  test('a found video clears the note', async () => {
+    await play('Nomusic004', '1');
+    await video('Nomusic004', '1');
+    expect((await viewers('Nomusic004')).video).toBeUndefined();
+  });
+
+  test('a held viewers request wakes on a new note', async () => {
+    await play('Nomusic005', '3');
+    const started = Date.now();
+    const waiting = viewers('Nomusic005', '?since=0&video=');
+    await new Promise((r) => setTimeout(r, 100));
+    await video('Nomusic005', '3');
+    expect((await waiting).video).toEqual({ trackId: '3', state: 'none' });
+    expect(Date.now() - started).toBeLessThan(2000);
+  });
+
+  test('a request that already knows the note is held', async () => {
+    await play('Nomusic006', '3');
+    await video('Nomusic006', '3');
+    const answer = await Promise.race([
+      viewers('Nomusic006', '?since=0&video=3:none'),
+      new Promise((r) => setTimeout(() => r('held'), 300)),
+    ]);
+    expect(answer).toBe('held');
+  });
+
+  test('the note of the previous track is not reported', async () => {
+    await play('Nomusic007', '3');
+    await video('Nomusic007', '3');
+    await play('Nomusic007', '1');
+    expect((await viewers('Nomusic007')).video).toBeUndefined();
+  });
+
+  test('the next track\'s note waits until it plays', async () => {
+    await play('Nomusic008', '1', '3');
+    await video('Nomusic008', '3');
+    expect((await viewers('Nomusic008')).video).toBeUndefined();
+    await play('Nomusic008', '3');
+    expect((await viewers('Nomusic008')).video).toEqual({ trackId: '3', state: 'none' });
+  });
+});
