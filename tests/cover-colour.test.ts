@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test';
-import { createCoverTracker, thumbnailUrl } from '../src/main/cover-colour';
+import { createCoverTracker, isCoverUrl, thumbnailUrl } from '../src/main/cover-colour';
 import type { Rgb } from '../src/shared/cover-palette';
 
 /** A 1-pixel BGRA bitmap of the given colour. */
@@ -20,6 +20,8 @@ function setup(opts: { wanted?: () => boolean; cacheSize?: number; manual?: bool
     onColour: (rgb) => reported.push(rgb),
     wanted: opts.wanted ?? (() => true),
     cacheSize: opts.cacheSize,
+    // Short fake URLs stand for Deezer covers here; isCoverUrl itself is tested below.
+    accept: (url) => !url.startsWith('https://evil'),
   });
   const settle = () => new Promise((r) => setTimeout(r, 0));
   return { tracker, fetched, reported, pending, settle };
@@ -103,5 +105,37 @@ describe('thumbnailUrl', () => {
   test('asks Deezer\'s CDN for a 64 px cover', () => {
     expect(thumbnailUrl('https://e-cdns-images.dzcdn.net/images/cover/abc/256x256-000000-80-0-0.jpg'))
       .toBe('https://e-cdns-images.dzcdn.net/images/cover/abc/64x64-000000-80-0-0.jpg');
+  });
+});
+
+describe('isCoverUrl', () => {
+  const md5 = 'd74ac340ade8eda74e63045e77eb6657';
+  test('accepts the URLs Breezr builds from the player', () => {
+    for (const type of ['cover', 'talk', 'misc']) {
+      expect(isCoverUrl(`https://e-cdns-images.dzcdn.net/images/${type}/${md5}/256x256-000000-80-0-0.jpg`)).toBe(true);
+    }
+  });
+
+  test('refuses anything the page could slip in', () => {
+    for (const url of [
+      `http://e-cdns-images.dzcdn.net/images/cover/${md5}/256x256-000000-80-0-0.jpg`,
+      `https://evil.example/images/cover/${md5}/256x256-000000-80-0-0.jpg`,
+      `https://e-cdns-images.dzcdn.net.evil.example/images/cover/${md5}/256x256-000000-80-0-0.jpg`,
+      'https://e-cdns-images.dzcdn.net/images/cover/../../x/256x256-000000-80-0-0.jpg',
+      'https://e-cdns-images.dzcdn.net/images/cover/undefined/256x256-000000-80-0-0.jpg',
+      `https://user@e-cdns-images.dzcdn.net/images/cover/${md5}/256x256-000000-80-0-0.jpg`,
+      `https://e-cdns-images.dzcdn.net:8443/images/cover/${md5}/256x256-000000-80-0-0.jpg`,
+      'not a url',
+    ]) expect({ url, ok: isCoverUrl(url) }).toEqual({ url, ok: false });
+  });
+
+  test('an unsafe URL is never fetched and counts as no cover', async () => {
+    const { tracker, fetched, reported, settle } = setup();
+    tracker.track('a');
+    await settle();
+    tracker.track('https://evil.example/x.jpg');
+    await settle();
+    expect(fetched).toEqual(['a']);
+    expect(reported).toEqual([COLOURS.a, null]);
   });
 });

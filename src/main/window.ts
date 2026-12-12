@@ -49,11 +49,16 @@ const CLEARED_ACTIVITY = 'cleared';
 export let win: BrowserWindow;
 let themeState: ThemeState;
 const COVER_FETCH_TIMEOUT_MS = 5000;
+// A 64 px JPEG is a few KB.
+const COVER_MAX_BYTES = 512 * 1024;
 /** The cover thumbnail as a small BGRA bitmap, for its average colour. */
 async function fetchCoverBitmap(url: string): Promise<Uint8Array> {
-  const res = await net.fetch(thumbnailUrl(url), { signal: AbortSignal.timeout(COVER_FETCH_TIMEOUT_MS) });
+  // createCoverTracker only passes Deezer CDN covers (isCoverUrl); no redirect may lead elsewhere.
+  const res = await net.fetch(thumbnailUrl(url), { signal: AbortSignal.timeout(COVER_FETCH_TIMEOUT_MS), redirect: 'error' });
   if (!res.ok) throw new Error(`cover ${res.status}`);
-  const image = nativeImage.createFromBuffer(Buffer.from(await res.arrayBuffer()));
+  const body = Buffer.from(await res.arrayBuffer());
+  if (body.length > COVER_MAX_BYTES) throw new Error('cover too large');
+  const image = nativeImage.createFromBuffer(body);
   if (image.isEmpty()) throw new Error('unreadable cover');
   return new Uint8Array(image.resize({ width: 16, height: 16 }).toBitmap());
 }
