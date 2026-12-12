@@ -27,7 +27,14 @@ export function pageCss(input: { theme: ThemeConfig; palette: ExternalPalette | 
   if (!cover) return FADE_CSS + base;
   // Cover mode works with the custom theme off too: it then starts from Breezr's default look.
   const look = theme.enabled ? theme : DEFAULT_THEME;
-  const vars = buildThemeVars(look, cover);
+  // A grey cover gives no accent: the source's accent stays (not the manual colour hidden behind the source).
+  const source = theme.enabled ? palette : null;
+  const layer = cover.colors.accent || !source?.colors.accent ? cover : {
+    ...cover,
+    colors: { ...cover.colors, accent: source.colors.accent },
+    ...(source.onAccent ? { onAccent: source.onAccent } : {}),
+  };
+  const vars = buildThemeVars(look, layer);
   const lyrics = themeToCss(vars, LYRICS_AREA) + LYRICS_BACKGROUND;
   if (theme.cover.scope === 'lyrics') {
     // Tells the page script to cross-fade when the view opens or closes (the colours change then).
