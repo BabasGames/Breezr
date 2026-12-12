@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test';
-import { createCalmTimer, holdsFocus } from '../src/shared/calm-timer';
+import { calmStyle, createCalmTimer, holdsFocus } from '../src/shared/calm-timer';
 
 function setup() {
   let t = 0;
@@ -112,3 +112,29 @@ describe('holdsFocus', () => {
     expect(holdsFocus(el(false))).toBe(false);
   });
 });
+
+describe('calmStyle', () => {
+  test('a hidden button folds to nothing, so the ones left slide to the edge', () => {
+    const s = calmStyle('hidden');
+    expect(s.opacity).toBe('0');
+    expect(s.pointerEvents).toBe('none');
+    expect(s.maxInlineSize).toBe('0px');
+    expect(s.minInlineSize).toBe('0px');
+    expect(s.paddingInline).toBe('0px');
+    expect(s.marginInline).toBe('0px');
+  });
+
+  test('a shown button unfolds with a transition', () => {
+    const s = calmStyle('shown');
+    expect(s.opacity).toBe('');
+    expect(s.maxInlineSize).not.toBe('0px');
+    expect(s.transition).toContain('max-inline-size');
+    expect(s.transition).toContain('opacity');
+  });
+
+  test('calm mode off leaves Deezer\'s buttons as they were', () => {
+    expect(Object.values(calmStyle('off')).every((v) => v === '')).toBe(true);
+    expect(Object.keys(calmStyle('off')).sort()).toEqual(Object.keys(calmStyle('hidden')).sort());
+  });
+});
+

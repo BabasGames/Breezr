@@ -6,6 +6,32 @@ export function holdsFocus(target: { matches(selector: string): boolean }): bool
   return target.matches(':focus-visible');
 }
 
+export type CalmLook = 'off' | 'shown' | 'hidden';
+const FOLD = 'opacity 200ms ease, max-inline-size 250ms ease, padding-inline 250ms ease, margin-inline 250ms ease';
+
+/**
+ * Inline style of a calm-mode button. A hidden one folds to no width, so the buttons left slide to the edge; 'off'
+ * clears every property, giving Deezer's buttons back exactly as they were.
+ */
+export function calmStyle(look: CalmLook): Record<'transition' | 'opacity' | 'pointerEvents' | 'maxInlineSize' | 'minInlineSize'
+  | 'paddingInline' | 'marginInline' | 'overflow', string> {
+  if (look === 'off') {
+    return { transition: '', opacity: '', pointerEvents: '', maxInlineSize: '', minInlineSize: '', paddingInline: '', marginInline: '', overflow: '' };
+  }
+  const hidden = look === 'hidden';
+  return {
+    transition: FOLD,
+    opacity: hidden ? '0' : '',
+    pointerEvents: hidden ? 'none' : '',
+    // A length both ways, so the width animates (auto would jump); wider than any header item.
+    maxInlineSize: hidden ? '0px' : '160px',
+    minInlineSize: hidden ? '0px' : '',
+    paddingInline: hidden ? '0px' : '',
+    marginInline: hidden ? '0px' : '',
+    overflow: hidden ? 'hidden' : '',
+  };
+}
+
 export function createCalmTimer(opts: {
   delayMs: number;
   now(): number;

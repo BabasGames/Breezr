@@ -1,4 +1,4 @@
-import { createCalmTimer, holdsFocus } from '../../shared/calm-timer';
+import { calmStyle, createCalmTimer, holdsFocus } from '../../shared/calm-timer';
 import { LYRICS_OPEN_CLASS } from '../../shared/theme-css';
 import type { CalmButton } from '../../shared/config-schema';
 
@@ -55,6 +55,7 @@ export function startLyricsPage(settings: () => CalmSettings) {
   let calm = false;
   let scheduled = false;
   const hooked = new WeakSet<Element>();
+  const originals = new WeakMap<HTMLElement, ReturnType<typeof calmStyle>>();
 
   const timer = createCalmTimer({
     delayMs: CALM_DELAY_MS,
@@ -76,10 +77,17 @@ export function startLyricsPage(settings: () => CalmSettings) {
     for (const [kind, el] of findButtons(view).buttons) {
       const element = el as HTMLElement;
       element.setAttribute(ATTR, kind);
-      const hidden = enabled && calm && hide[kind];
-      element.style.transition = enabled ? 'opacity 200ms ease' : '';
-      element.style.opacity = hidden ? '0' : '';
-      element.style.pointerEvents = hidden ? 'none' : '';
+      const look = !enabled ? 'off' : calm && hide[kind] ? 'hidden' : 'shown';
+      // What the element had inline before us (Breezr's own items set padding and margins): '' gives it back.
+      // Read once, before our first change: later reads would see our own values.
+      let original = originals.get(element);
+      if (!original) {
+        original = calmStyle('off');
+        for (const key of Object.keys(original) as (keyof typeof original)[]) original[key] = element.style[key];
+        originals.set(element, original);
+      }
+      const style = calmStyle(look);
+      for (const key of Object.keys(style) as (keyof typeof style)[]) element.style[key] = style[key] || original[key];
     }
   }
 
