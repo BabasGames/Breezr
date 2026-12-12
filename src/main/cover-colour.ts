@@ -1,0 +1,57 @@
+import { averageRgb, type Rgb } from '../shared/cover-palette';
+
+// No Electron import here: fetching and decoding are injected (and faked in tests).
+
+/** Deezer's CDN serves any size: a 64 px cover is a few KB and enough for an average colour. */
+export function thumbnailUrl(coverUrl: string): string {
+  return coverUrl.replace('/256x256-', '/64x64-');
+}
+
+/**
+ * Follows the playing track's cover and reports its average colour once per change: null when nothing is loaded
+ * or the cover cannot be read. Colours are cached by URL, so going back to a track costs no download; an answer
+ * for a cover that is no longer playing is dropped.
+ */
+export function createCoverTracker(deps: {
+  fetchBitmap(url: string): Promise<Uint8Array>;
+  onColour(rgb: Rgb | null): void;
+  wanted(): boolean;
+  cacheSize?: number;
+}): { track(coverUrl: string | null): void } {
+  const cacheSize = deps.cacheSize ?? 50;
+  const cache = new Map<string, Rgb>();
+  let current: string | null = null;
+  let reported: Rgb | null | undefined;
+
+  const report = (rgb: Rgb | null) => {
+    if (reported !== undefined && (reported === rgb || (reported && rgb && reported.every((v, i) => v === rgb[i])))) return;
+    reported = rgb;
+    deps.onColour(rgb);
+  };
+  const remember = (url: string, rgb: Rgb) => {
+    cache.delete(url);
+    cache.set(url, rgb);
+    if (cache.size > cacheSize) cache.delete(cache.keys().next().value!);
+  };
+
+  return {
+    track(coverUrl) {
+      const url = coverUrl && deps.wanted() ? coverUrl : null;
+      if (url === current) return;
+      current = url;
+      if (!url) return report(null);
+      const known = cache.get(url);
+      if (known) {
+        remember(url, known);
+        return report(known);
+      }
+      deps.fetchBitmap(url).then((bitmap) => {
+        const rgb = averageRgb(bitmap);
+        if (rgb) remember(url, rgb);
+        if (current === url) report(rgb);
+      }, () => {
+        if (current === url) report(null);
+      });
+    },
+  };
+}
