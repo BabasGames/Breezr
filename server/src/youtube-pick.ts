@@ -46,8 +46,13 @@ export function mainArtist(artists: string): string {
   return artists.split(', ')[0].trim();
 }
 
+/**
+ * YouTube Music's channel for the artist: "<artist> - Topic", dash included. Comparing normalized names alone let
+ * a fan channel named "<artist> Topic" pass, and YouTube's channel search can list it first.
+ */
 export function isTopicChannelOf(channelTitle: string, artist: string): boolean {
-  return normalizeName(channelTitle) === `${normalizeName(artist)} topic`;
+  const m = /^(.*) - Topic$/.exec(channelTitle.trim());
+  return m !== null && normalizeName(m[1]) === normalizeName(artist);
 }
 
 /** The artist's own channel, or its VEVO one. */

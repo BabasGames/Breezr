@@ -28,7 +28,10 @@ const asItem = (v: YtVideo) => ({
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status });
 
 /** A fake YouTube Data API answering from the real fixtures; records every call. */
-function fakeYouTube(overrides: { videos?: (ids: string[]) => YtVideo[]; fail?: Response; search?: (q: string) => YtVideo[] } = {}) {
+function fakeYouTube(overrides: {
+  videos?: (ids: string[]) => YtVideo[]; fail?: Response; search?: (q: string) => YtVideo[];
+  channels?: { id: string; title: string }[]; topicChannelId?: string;
+} = {}) {
   const calls: string[] = [];
   const fetch = (async (input: string | URL) => {
     const url = new URL(String(input));
@@ -41,9 +44,13 @@ function fakeYouTube(overrides: { videos?: (ids: string[]) => YtVideo[]; fail?: 
     }
     const q = url.searchParams.get('q') ?? '';
     if (url.searchParams.get('type') === 'channel') {
+      if (overrides.channels) return json({ items: overrides.channels.map((c) => ({ id: { channelId: c.id }, snippet: { title: c.title } })) });
       return json({ items: [{ id: { channelId: 'UC8Yu1_yfN5qPh601Y4btsYw' }, snippet: { title: q.replace(/ - Topic$/, '') + ' - Topic' } }] });
     }
-    const source = overrides.search && !url.searchParams.get('channelId') ? overrides.search(q) : url.searchParams.get('channelId') ? topic505 : q.includes('505') ? search505 : q.includes('Lucky') ? searchLucky : [];
+    const channelId = url.searchParams.get('channelId');
+    // The track is only on the artist's real Topic channel (when the test names one).
+    const inChannel = channelId && (!overrides.topicChannelId || channelId === overrides.topicChannelId) ? topic505 : [];
+    const source = overrides.search && !channelId ? overrides.search(q) : channelId ? inChannel : q.includes('505') ? search505 : q.includes('Lucky') ? searchLucky : [];
     return json({ items: source.map((v) => ({ id: { videoId: v.id } })) });
   }) as typeof fetch;
   return { fetch, calls };
@@ -76,6 +83,26 @@ describe('video lookup', () => {
     expect(yt.calls.length).toBe(2);
     expect(yt.calls[0]).toBe('search:video:Daft Punk Get Lucky');
     expect(s.unitsToday()).toBe(101);
+  });
+
+  test('a fan channel named "<artist> Topic" does not hide the real Topic channel', async () => {
+    const yt = fakeYouTube({
+      search: () => [],
+      channels: [{ id: 'UCfan', title: 'Arctic Monkeys Topic' }, { id: 'UCreal', title: 'Arctic Monkeys - Topic' }],
+      topicChannelId: 'UCreal',
+    });
+    const s = service(yt, { now: T0 });
+    expect((await s.lookup(q505)).status).toBe('found');
+  });
+
+  test('a Topic channel cached before the strict check is looked up again', async () => {
+    const clock = { now: T0 };
+    writeFileSync(file, JSON.stringify({ tracks: {}, topics: { 'arctic monkeys': { channelId: 'UCfan', fetchedAt: T0, usedAt: T0 } } }));
+    const yt = fakeYouTube({ search: () => [], channels: [{ id: 'UCreal', title: 'Arctic Monkeys - Topic' }], topicChannelId: 'UCreal' });
+    const s = service(yt, clock);
+    await s.load();
+    expect((await s.lookup(q505)).status).toBe('found');
+    expect(yt.calls.some((c) => c.startsWith('search:channel:'))).toBe(true);
   });
 
   test('falls back to Topic channel; the channel is looked up once per artist', async () => {

@@ -108,6 +108,13 @@ describe('names and titles', () => {
     expect(isTopicChannelOf('Alex Turner - Topic', 'Arctic Monkeys')).toBe(false);
   });
 
+  test('only a real YouTube Music channel counts, with its " - Topic" suffix', () => {
+    // A fan channel named "Shawn Mendes Topic" came first in YouTube's channel search and hid the real ones.
+    expect(isTopicChannelOf('Shawn Mendes Topic', 'Shawn Mendes')).toBe(false);
+    expect(isTopicChannelOf('Shawn Mendes - Topic ', 'Shawn Mendes')).toBe(true);
+    expect(isTopicChannelOf('Shawn Mendes - Topic Fans', 'Shawn Mendes')).toBe(false);
+  });
+
   test('ISO 8601 durations', () => {
     expect(parseIsoDuration('PT4M14S')).toBe(254);
     expect(parseIsoDuration('PT10M')).toBe(600);

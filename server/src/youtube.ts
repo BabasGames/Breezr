@@ -8,7 +8,8 @@ export type VideoAnswer = ({ status: 'found' } & Pick) | { status: 'none' } | { 
 
 /** `ratio`: null when YouTube does not know it, missing on entries saved before it was asked for. */
 interface TrackEntry { videoId: string | null; kind?: 'clip' | 'audio'; ratio?: number | null; isrc?: string; fetchedAt: number; usedAt: number }
-interface TopicEntry { channelId: string | null; fetchedAt: number; usedAt: number }
+/** `strict`: found with the " - Topic" check (older entries may name a fan channel and are looked up again). */
+interface TopicEntry { channelId: string | null; fetchedAt: number; usedAt: number; strict?: true }
 /** Today's spending, kept with the cache: a restart must not forget it (it did, and the day's searches ran out). */
 interface Spent { day: string; units: number; searches: number; blocked?: true; searchesBlocked?: true }
 interface CacheFile { tracks: Record<string, TrackEntry>; topics: Record<string, TopicEntry>; spent?: Spent }
@@ -163,7 +164,7 @@ export function createVideoService(opts: {
   async function topicChannel(artist: string, priority: boolean): Promise<string | null> {
     const key = normalizeName(artist);
     const known = cache.topics[key];
-    const fresh = known && now() - known.fetchedAt <= (known.channelId ? KEEP_MS : RETRY_NONE_MS);
+    const fresh = known?.strict && now() - known.fetchedAt <= (known.channelId ? KEEP_MS : RETRY_NONE_MS);
     if (known && fresh) {
       known.usedAt = now();
       return known.channelId;
@@ -172,7 +173,7 @@ export function createVideoService(opts: {
     const items = Array.isArray(body.items) ? body.items as { id?: { channelId?: string }; snippet?: { title?: string } }[] : [];
     const match = items.find((i) => typeof i.id?.channelId === 'string' && isTopicChannelOf(i.snippet?.title ?? '', artist));
     const channelId = match?.id?.channelId ?? null;
-    cache.topics[key] = { channelId, fetchedAt: now(), usedAt: now() };
+    cache.topics[key] = { channelId, fetchedAt: now(), usedAt: now(), strict: true };
     return channelId;
   }
 
