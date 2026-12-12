@@ -29,6 +29,10 @@ export function pageCss(input: { theme: ThemeConfig; palette: ExternalPalette | 
   const look = theme.enabled ? theme : DEFAULT_THEME;
   const vars = buildThemeVars(look, cover);
   const lyrics = themeToCss(vars, LYRICS_AREA) + LYRICS_BACKGROUND;
-  if (theme.cover.scope === 'lyrics') return FADE_CSS + base + themeToCss(vars, themeSelectors(LYRICS_OPEN_CLASS)) + lyrics;
+  if (theme.cover.scope === 'lyrics') {
+    // Tells the page script to cross-fade when the view opens or closes (the colours change then).
+    const flag = ':root {\n  --breezr-fade-lyrics: 1;\n}\n';
+    return FADE_CSS + flag + base + themeToCss(vars, themeSelectors(LYRICS_OPEN_CLASS)) + lyrics;
+  }
   return FADE_CSS + themeToCss(vars) + lyrics;
 }

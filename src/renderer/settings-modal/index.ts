@@ -3,6 +3,7 @@ import { createModal } from './modal';
 import { createTranslator } from '../../shared/i18n';
 import { startTopbarButtons } from './topbar-buttons';
 import { startLyricsShareButton } from './lyrics-share';
+import { startLyricsPage, type CalmSettings } from './lyrics-calm';
 
 (() => {
   // The bundle is injected on every dom-ready; a reload starts from a fresh document, an SPA navigation does not.
@@ -10,7 +11,15 @@ import { startLyricsShareButton } from './lyrics-share';
   const host = document.createElement('div');
   host.id = 'breezr-settings-host';
   document.body.append(host);
-  const modal = createModal(host);
+  // The calm mode reads the saved settings: from the first snapshot, then from each save.
+  let calm: CalmSettings | null = null;
+  let lyricsPage: { refresh(): void } | null = null;
+  const modal = createModal(host, {
+    onSaved: (config) => {
+      calm = { calm: config.lyrics_calm, hide: config.lyrics_calm_hide };
+      lyricsPage?.refresh();
+    },
+  });
 
   // Keep Deezer's own shortcuts (space = play/pause…) from firing while typing in the modal.
   for (const type of ['keydown', 'keyup', 'keypress'] as const) {
@@ -38,6 +47,8 @@ import { startLyricsShareButton } from './lyrics-share';
 
   void bridge().settings.get().then((snapshot) => {
     const t = createTranslator(snapshot.locale, snapshot.messages, snapshot.fallback);
+    calm = { calm: snapshot.config.lyrics_calm, hide: snapshot.config.lyrics_calm_hide };
+    lyricsPage = startLyricsPage(() => calm!);
     startTopbarButtons(() => { void modal.open(); }, {
       back: t('nav.back'), forward: t('nav.forward'), settings: t('settings.openButton'),
     });

@@ -44,7 +44,7 @@ const TABS: Record<TabId, TabRenderer> = {
 
 const FOCUSABLE = 'button, input, select, summary, a[href], [tabindex]:not([tabindex="-1"])';
 
-export function createModal(host: HTMLElement) {
+export function createModal(host: HTMLElement, opts: { onSaved?(config: BreezrConfig): void } = {}) {
   const root = host.attachShadow({ mode: 'closed' });
   root.append(h('style', {}, STYLES));
 
@@ -99,8 +99,9 @@ export function createModal(host: HTMLElement) {
     if (!draft) return;
     // Save applies the draft itself; a pending preview would only apply it twice.
     previewDebouncer.cancel();
-    await bridge().settings.save(draft);
+    const saved = await bridge().settings.save(draft);
     close();
+    opts.onSaved?.(saved.config);
   };
 
   function render() {

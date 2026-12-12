@@ -57,6 +57,12 @@ describe('pageCss', () => {
     expect(pageCss({ theme: theme(), palette: null, cover: red })).not.toContain('view-transition');
   });
 
+  test('lyrics scope flags the page so opening the view cross-fades', () => {
+    expect(pageCss({ theme: withCover('lyrics'), palette: null, cover: red })).toContain('--breezr-fade-lyrics: 1');
+    expect(pageCss({ theme: withCover('everywhere'), palette: null, cover: red })).not.toContain('--breezr-fade-lyrics');
+    expect(pageCss({ theme: withCover('lyrics'), palette: null, cover: null })).not.toContain('--breezr-fade-lyrics');
+  });
+
   test('cover mode forces the lyrics area colours', () => {
     const css = pageCss({ theme: withCover('everywhere'), palette: null, cover: red });
     expect(valueIn(css, '.player-lyrics-full [data-theme]', BG)).toBe(red.colors.background);
