@@ -8,10 +8,12 @@ import type { ExternalPalette } from '../../shared/palette';
 import { renderAppearance } from './tab-appearance';
 import { renderAbout } from './tab-about';
 import { renderGeneral } from './tab-general';
+import { renderLyrics } from './tab-lyrics';
+import { renderShare } from './tab-share';
 import { hideTips } from './ui';
 import { createDebouncer, PREVIEW_DEBOUNCE_MS } from '../../shared/debounce';
 
-type TabId = 'appearance' | 'general' | 'about';
+type TabId = 'appearance' | 'lyrics' | 'share' | 'general' | 'about';
 
 export interface ModalContext {
   draft: BreezrConfig;
@@ -34,6 +36,8 @@ export interface ModalContext {
 type TabRenderer = (ctx: ModalContext) => HTMLElement;
 const TABS: Record<TabId, TabRenderer> = {
   appearance: renderAppearance,
+  lyrics: renderLyrics,
+  share: renderShare,
   general: renderGeneral,
   about: renderAbout,
 };
@@ -124,6 +128,8 @@ export function createModal(host: HTMLElement) {
     };
     const tabs: [TabId, string][] = [
       ['appearance', t('settings.tabs.appearance')],
+      ['lyrics', t('settings.tabs.lyrics')],
+      ['share', t('settings.tabs.share')],
       ['general', t('settings.tabs.general')],
       ['about', t('settings.tabs.about')],
     ];

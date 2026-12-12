@@ -5,7 +5,7 @@ import { normalizeHex } from '../../shared/color';
 import { SOURCE_KINDS, type SourceKind } from '../../shared/palette';
 import {
   BUILTIN_PRESETS, CONTRAST_ACCENT_MIN, CONTRAST_TEXT_MIN, MANAGED_VARS, buildThemeVars, effectiveLook, themeContrast,
-  type Base, type Derivation, type ThemeColors, type ThemeConfig,
+  type Base, type CoverMode, type CoverScope, type Derivation, type ThemeColors, type ThemeConfig,
 } from '../../shared/theme-model';
 import { applyPreset, deletePreset, resetOverride, savePreset, setColor, setOverride } from '../../shared/theme-edit';
 
@@ -206,6 +206,21 @@ export function renderAppearance(ctx: ModalContext): HTMLElement {
 
   const look = effectiveLook(theme(), palette());
   const disabled = !theme().enabled;
+  // Independent of the custom theme: with it off, Deezer's colours stay when nothing plays.
+  const cover = theme().cover;
+  const setCover = (patch: Partial<ThemeConfig['cover']>) => setTheme({ ...theme(), cover: { ...cover, ...patch } });
+  const coverSection = section(t('settings.appearance.cover'),
+    setting({ label: t('settings.appearance.cover.enabled'), id: 'cover-enabled', help: t('settings.appearance.cover.enabledHelp') },
+      toggle('cover-enabled', cover.enabled, (enabled) => setCover({ enabled }))),
+    h('fieldset', { disabled: !cover.enabled },
+      setting({ label: t('settings.appearance.cover.mode'), id: 'cover-mode' },
+        select<CoverMode>('cover-mode', cover.mode,
+          [['cover', t('settings.appearance.cover.mode.cover')], ['cover-dark', t('settings.appearance.cover.mode.coverDark')]],
+          (mode) => setCover({ mode }))),
+      setting({ label: t('settings.appearance.cover.scope'), id: 'cover-scope' },
+        select<CoverScope>('cover-scope', cover.scope,
+          [['everywhere', t('settings.appearance.cover.scope.everywhere')], ['lyrics', t('settings.appearance.cover.scope.lyrics')]],
+          (scope) => setCover({ scope })))));
   const view = h('div', {},
     section(t('settings.appearance.theme'),
       setting({ label: t('settings.appearance.enabled'), id: 'theme-enabled', help: t('settings.appearance.enabledHelp') },
@@ -217,6 +232,7 @@ export function renderAppearance(ctx: ModalContext): HTMLElement {
         setting({ label: t('settings.appearance.base'), id: 'theme-base' },
           select<Base>('theme-base', look.base, [['dark', t('settings.appearance.base.dark')], ['light', t('settings.appearance.base.light')]],
             (base) => setTheme({ ...theme(), base }), palette()?.base !== undefined)))),
+    coverSection,
     h('fieldset', { disabled },
       section(t('settings.appearance.colors'),
         colorField('accent'), colorField('background'), colorField('text'),
