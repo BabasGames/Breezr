@@ -9,6 +9,7 @@ interface YTPlayer {
   pauseVideo(): void;
   mute(): void;
   unMute(): void;
+  setVolume(volume: number): void;
   /** Not in the documentation, but the only way to turn captions off. */
   unloadModule?(name: string): void;
   getCurrentTime(): number;
@@ -119,6 +120,7 @@ export async function loadYouTubePlayer(
       },
       mute: () => yt.mute(),
       unmute: () => yt.unMute(),
+      setVolume: (percent) => yt.setVolume(percent),
       currentMs: () => (state === PLAYING || state === PAUSED || state === BUFFERING ? Math.round(yt.getCurrentTime() * 1000) : null),
       durationMs: () => {
         const sec = yt.getDuration();

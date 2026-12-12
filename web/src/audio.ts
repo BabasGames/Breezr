@@ -18,6 +18,8 @@ export interface VideoPlayer {
   pause(): void;
   mute(): void;
   unmute(): void;
+  /** 0 to 100. */
+  setVolume(percent: number): void;
   /** null while nothing is loaded. */
   currentMs(): number | null;
   durationMs(): number | null;
@@ -63,6 +65,8 @@ export function createAudio(deps: {
   let lastCommandAt = -Infinity;
   let driftTicks = 0;
   let muted = false;
+  // The viewer's volume (0-100); null until they move the slider: YouTube's own level stays.
+  let volume: number | null = null;
   // Since when the browser (or the network) has kept this video from starting, if it has.
   let stuckAt: number | null = null;
 
@@ -122,6 +126,7 @@ export function createAudio(deps: {
       player = created;
       loaded = createdWith;
       lastCommandAt = now();
+      if (volume !== null) player.setVolume(volume);
       if (muted) player.mute();
     }
     if (!enabled) {
@@ -198,6 +203,22 @@ export function createAudio(deps: {
       if (muted) player.mute();
       else player.unmute();
       deps.onMuted(muted, false);
+    },
+
+    /** The slider moved: 0 mutes, any other level turns a muted sound back on, like YouTube's own slider. */
+    setVolume(percent: number) {
+      volume = Math.max(0, Math.min(100, Math.round(percent)));
+      if (!player) return;
+      player.setVolume(volume);
+      if (volume === 0 && !muted) {
+        muted = true;
+        player.mute();
+        deps.onMuted(true, false);
+      } else if (volume > 0 && muted) {
+        muted = false;
+        player.unmute();
+        deps.onMuted(false, false);
+      }
     },
 
     /** The browser refused sound: the player went on muted, the viewer can turn sound on. */

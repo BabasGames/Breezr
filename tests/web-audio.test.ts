@@ -21,6 +21,7 @@ function fakePlayer(initial: { videoId: string; play: boolean } = { videoId: '',
     pause() { log.push('pause'); p.st = 'paused'; },
     mute() { log.push('mute'); },
     unmute() { log.push('unmute'); },
+    setVolume(v: number) { log.push(`volume ${v}`); },
     currentMs: () => (p.st === 'playing' || p.st === 'paused' || p.st === 'buffering' ? p.time : null),
     durationMs: () => p.duration,
     state: () => p.st,
@@ -320,6 +321,38 @@ describe('audio slot', () => {
     expect(env.events.at(-1)).toBe('muted true false');
     env.audio.toggleMute();
     expect(env.events.at(-1)).toBe('muted false false');
+  });
+
+  test('the volume goes to the player, and to the next player too', async () => {
+    const env = setup();
+    env.audio.setVolume(40);
+    env.audio.load(track('A'), 0, true);
+    env.audio.enable();
+    await flush();
+    expect(env.player.log).toContain('volume 40');
+    env.audio.setVolume(70);
+    expect(env.player.log.at(-1)).toBe('volume 70');
+  });
+
+  test('raising the volume while muted turns the sound on', async () => {
+    const env = setup();
+    env.audio.load(track('A'), 0, true);
+    env.audio.enable();
+    await flush();
+    env.audio.toggleMute();
+    env.audio.setVolume(30);
+    expect(env.player.log.slice(-2)).toEqual(['volume 30', 'unmute']);
+    expect(env.events.at(-1)).toBe('muted false false');
+  });
+
+  test('a volume at zero mutes', async () => {
+    const env = setup();
+    env.audio.load(track('A'), 0, true);
+    env.audio.enable();
+    await flush();
+    env.audio.setVolume(0);
+    expect(env.player.log.at(-1)).toBe('mute');
+    expect(env.events.at(-1)).toBe('muted true false');
   });
 
   test('blocked sound is reported as muted-by-the-browser; unmuting clears it', async () => {

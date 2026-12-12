@@ -191,5 +191,6 @@
   "settings.lyrics.hide.report": "Probleem melden",
   "settings.lyrics.hide.translate": "Vertaling",
   "lyrics.noMusic": "Je pagina heeft geen YouTube-muziek voor dit nummer",
-  "lyrics.noMusicLimit": "Daglimiet van YouTube bereikt: de muziek komt rond {time} terug"
+  "lyrics.noMusicLimit": "Daglimiet van YouTube bereikt: de muziek komt rond {time} terug",
+  "web.volume": "Volume"
 }

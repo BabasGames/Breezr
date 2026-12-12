@@ -4,6 +4,7 @@ import { applyMarquee } from './marquee';
 import { createCover, largeCover } from './cover';
 import type { T } from './i18n';
 import { readChoice, saveChoice, themeColors, THEME_CHOICES, type ThemeChoice } from './theme';
+import { readVolume, saveVolume } from './volume';
 import type { Mode } from './music';
 
 export type Status = 'loading' | 'live' | 'paused' | 'idle' | 'inactive';
@@ -62,6 +63,8 @@ export function createView(t: T) {
   const choiceBox = byId('choice');
   const musicControls = byId('music-controls');
   const muteButton = byId<HTMLButtonElement>('mute-button');
+  const volumeBox = byId('volume-box');
+  const volumeSlider = byId<HTMLInputElement>('volume-slider');
   const videoButton = byId<HTMLButtonElement>('video-button');
   let mode: Mode = 'choice';
   // With music on: the track's video is being found or loaded, plays, or does not exist.
@@ -157,7 +160,7 @@ export function createView(t: T) {
       : musicLimit === null ? t('musicDailyLimitNoTime')
         : t('musicDailyLimit').replace('{time}', new Intl.DateTimeFormat(document.documentElement.lang, { hour: 'numeric', minute: '2-digit' }).format(musicLimit));
     musicControls.hidden = !playing || mode === 'choice';
-    muteButton.hidden = mode !== 'music';
+    volumeBox.hidden = mode !== 'music';
     videoButton.setAttribute('aria-pressed', String(mode === 'music'));
     label(videoButton, t(mode === 'music' ? 'musicOff' : 'musicOn'));
   }
@@ -196,6 +199,9 @@ export function createView(t: T) {
   }
 
   label(muteButton, t('mute'));
+  label(volumeSlider, t('volume'));
+  let volume = readVolume(storage);
+  if (volume !== null) volumeSlider.value = String(volume);
 
   return {
     setMode(next: Mode) {
@@ -227,12 +233,25 @@ export function createView(t: T) {
       muteButton.classList.toggle('muted', muted);
       muteButton.classList.toggle('blink', blocked);
       label(muteButton, blocked ? t('tapForSound') : t(muted ? 'unmute' : 'mute'));
+      // Muted reads as 0 on the slider, like YouTube's; the level comes back with the sound.
+      volumeSlider.value = muted ? '0' : String(volume ?? 100);
     },
-    onChoice(handlers: { listen(): void; lyricsOnly(): void; toggleVideo(): void; toggleMute(): void }) {
+    /** The volume the viewer left the page with, or null (YouTube's own level). */
+    savedVolume: () => volume,
+    onChoice(handlers: { listen(): void; lyricsOnly(): void; toggleVideo(): void; toggleMute(): void; setVolume(percent: number): void }) {
       byId('listen-button').addEventListener('click', handlers.listen);
       byId('lyrics-button').addEventListener('click', handlers.lyricsOnly);
       videoButton.addEventListener('click', handlers.toggleVideo);
       muteButton.addEventListener('click', handlers.toggleMute);
+      volumeSlider.addEventListener('input', () => {
+        const level = Number(volumeSlider.value);
+        // 0 means muted: the level to come back to stays the last one above it.
+        if (level > 0) {
+          volume = level;
+          saveVolume(storage, level);
+        }
+        handlers.setVolume(level);
+      });
     },
     /** The owner's viewer count, when they chose to show it; null hides it. */
     setViewers(count: number | null) {

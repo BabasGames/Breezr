@@ -36,6 +36,19 @@ body {
 .theme-button:hover, .theme-button:focus-visible, .round-button:hover, .round-button:focus-visible { background: color-mix(in srgb, var(--fg) 22%, transparent); }
 .round-button:focus-visible { outline: 2px solid var(--fg); outline-offset: 2px; }
 .round-button[aria-pressed="true"] { background: var(--fg); color: var(--bg); }
+.volume { display: flex; align-items: center; }
+.volume[hidden] { display: none; }
+/* Folded until the mouse is on the mute button (or the keyboard reaches the slider); phones use their own buttons. */
+.volume-slider {
+  /* Folded, it must not catch the mouse meant for the mute button (a range keeps its thumb's width). */
+  inline-size: 0; min-inline-size: 0; margin: 0; opacity: 0; pointer-events: none; cursor: pointer; accent-color: var(--fg);
+  transition: inline-size 200ms ease, margin 200ms ease, opacity 200ms ease;
+}
+@media (hover: hover) {
+  .volume:hover .volume-slider, .volume:focus-within .volume-slider {
+    inline-size: 96px; margin-inline-start: 10px; opacity: 1; pointer-events: auto;
+  }
+}
 .round-button .icon-muted, .round-button.muted .icon-sound { display: none; }
 .round-button.muted .icon-muted { display: block; }
 /* The browser kept the sound off: the button asks to be tapped. */

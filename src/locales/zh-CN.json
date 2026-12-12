@@ -189,5 +189,6 @@
   "settings.lyrics.hide.report": "报告问题",
   "settings.lyrics.hide.translate": "翻译",
   "lyrics.noMusic": "你的页面没有这首歌的 YouTube 音乐",
-  "lyrics.noMusicLimit": "已达到 YouTube 每日上限：音乐将在 {time} 左右恢复"
+  "lyrics.noMusicLimit": "已达到 YouTube 每日上限：音乐将在 {time} 左右恢复",
+  "web.volume": "音量"
 }

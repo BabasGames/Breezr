@@ -98,7 +98,10 @@ async function start() {
     lyricsOnly: () => apply('lyricsOnly'),
     toggleVideo: () => apply('toggleVideo'),
     toggleMute: () => audio.toggleMute(),
+    setVolume: (percent) => audio.setVolume(percent),
   });
+  const savedVolume = view.savedVolume();
+  if (savedVolume !== null) audio.setVolume(savedVolume);
   const silence = () => audio.disable();
 
   const lyricsAhead = createAhead(async (forTrack) => {

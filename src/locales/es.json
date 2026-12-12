@@ -191,5 +191,6 @@
   "settings.lyrics.hide.report": "Informar de un problema",
   "settings.lyrics.hide.translate": "Traducción",
   "lyrics.noMusic": "Tu página no tiene música de YouTube para esta canción",
-  "lyrics.noMusicLimit": "Se alcanzó el límite diario de YouTube: la música vuelve hacia las {time}"
+  "lyrics.noMusicLimit": "Se alcanzó el límite diario de YouTube: la música vuelve hacia las {time}",
+  "web.volume": "Volumen"
 }

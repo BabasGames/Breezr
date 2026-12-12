@@ -201,5 +201,6 @@
   "settings.lyrics.hide.report": "الإبلاغ عن مشكلة",
   "settings.lyrics.hide.translate": "الترجمة",
   "lyrics.noMusic": "لا توجد موسيقى YouTube لهذا المقطع على صفحتك",
-  "lyrics.noMusicLimit": "تم بلوغ الحد اليومي لـ YouTube: تعود الموسيقى نحو {time}"
+  "lyrics.noMusicLimit": "تم بلوغ الحد اليومي لـ YouTube: تعود الموسيقى نحو {time}",
+  "web.volume": "مستوى الصوت"
 }
