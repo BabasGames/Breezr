@@ -145,3 +145,26 @@ describe.each([['live_link'], ['live_link_discord'], ['live_link_show_viewers']]
     expect(warnings.length).toBe(1);
   });
 });
+
+describe('cover colours and calm lyrics settings', () => {
+  test('a config without the new fields gets them off', () => {
+    const { config } = validateConfig({});
+    expect(config.theme.cover).toEqual({ enabled: false, mode: 'cover-dark', scope: 'everywhere' });
+    expect(config.lyrics_calm).toBe(false);
+    expect(Object.values(config.lyrics_calm_hide).every((v) => v === true)).toBe(true);
+    expect(Object.keys(config.lyrics_calm_hide)).toEqual(['share', 'viewers', 'no_music', 'close', 'report', 'translate']);
+  });
+
+  test('invalid cover values fall back with a warning', () => {
+    const { config, warnings } = validateConfig({ theme: { cover: { mode: 'x', scope: 1 } } });
+    expect(config.theme.cover).toEqual({ enabled: false, mode: 'cover-dark', scope: 'everywhere' });
+    expect(warnings.length).toBe(2);
+  });
+
+  test('one hidden button can be turned off', () => {
+    const { config } = validateConfig({ lyrics_calm: true, lyrics_calm_hide: { close: false } });
+    expect(config.lyrics_calm).toBe(true);
+    expect(config.lyrics_calm_hide.close).toBe(false);
+    expect(config.lyrics_calm_hide.share).toBe(true);
+  });
+});

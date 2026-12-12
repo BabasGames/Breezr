@@ -3,6 +3,10 @@ import type { ExternalPalette, SourceKind } from './palette';
 
 export type Base = 'dark' | 'light';
 export type Derivation = 'hsl' | 'mix';
+export type CoverMode = 'cover' | 'cover-dark';
+export type CoverScope = 'everywhere' | 'lyrics';
+/** Colours taken from the playing track's cover, on top of the source while a track is loaded. */
+export interface CoverSettings { enabled: boolean; mode: CoverMode; scope: CoverScope }
 export interface ThemeColors { accent: string; background: string; text: string }
 export interface Preset {
   id: string;
@@ -24,6 +28,7 @@ export interface ThemeConfig {
   source: SourceKind;
   /** '' = the default path for that source. */
   sourcePaths: { caelestia: string; pywal: string };
+  cover: CoverSettings;
 }
 export type ThemeLook = Pick<ThemeConfig, 'base' | 'derivation' | 'colors' | 'overrides'>;
 
@@ -267,6 +272,7 @@ export const DEFAULT_THEME: ThemeConfig = {
   presets: [],
   source: 'manual',
   sourcePaths: { caelestia: '', pywal: '' },
+  cover: { enabled: false, mode: 'cover-dark', scope: 'everywhere' },
 };
 
 /** WCAG AA for body text, and the usual 3:1 for large/non-text elements such as the accent. */
