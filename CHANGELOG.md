@@ -1,5 +1,15 @@
 # Changelog
 
+## 2.4.0
+
+- Cover colours (opt-in, Settings → Appearance): while a track is loaded, Breezr takes its colours from the cover,
+  everywhere or only in the lyrics view, as "Cover" or "Dark cover". The player bar now matches the lyrics
+  background. Your usual colours come back when nothing plays, with a short cross-fade.
+- Lyrics view: an option hides the buttons while the mouse is still (Settings → Lyrics), and you pick which ones.
+- Live link: an icon next to the viewer count tells you when your page has no YouTube music for the track playing
+  (none found, or the day's limit reached).
+- Settings in five tabs: Appearance, Lyrics, Sharing, General, About.
+
 ## 2.3.2
 
 - Discord: one "Listen with me" button for the live link. "Play on Deezer" is gone, since the title, artist and
