@@ -4,7 +4,7 @@ import * as Config from './config';
 import * as RPC from './rpc/client';
 import { log } from './log';
 import { runJs, wait } from './functions';
-import { BrowserWindow, ipcMain, shell, nativeImage, session } from 'electron';
+import { BrowserWindow, ipcMain, net, shell, nativeImage, session } from 'electron';
 import { setActivity } from './rpc/activity';
 import { createSendGate } from './rpc/send-gate';
 import { setDeezerLanguage } from './i18n';
@@ -20,6 +20,7 @@ import type { LiveTrack } from '../shared/live';
 import { liveLink } from './live-runtime';
 import { updateTrayPlayback } from './tray';
 import { sourceKey, type ThemeState } from './theme-state';
+import { createCoverTracker, thumbnailUrl } from './cover-colour';
 import { openSettings, registerSettings } from './settings';
 import { classifyWindowOpen, isDeezerUrl } from '../shared/origin';
 import { readFileSync } from 'fs';
@@ -47,6 +48,20 @@ const CLEARED_ACTIVITY = 'cleared';
 
 export let win: BrowserWindow;
 let themeState: ThemeState;
+const COVER_FETCH_TIMEOUT_MS = 5000;
+/** The cover thumbnail as a small BGRA bitmap, for its average colour. */
+async function fetchCoverBitmap(url: string): Promise<Uint8Array> {
+  const res = await net.fetch(thumbnailUrl(url), { signal: AbortSignal.timeout(COVER_FETCH_TIMEOUT_MS) });
+  if (!res.ok) throw new Error(`cover ${res.status}`);
+  const image = nativeImage.createFromBuffer(Buffer.from(await res.arrayBuffer()));
+  if (image.isEmpty()) throw new Error('unreadable cover');
+  return new Uint8Array(image.resize({ width: 16, height: 16 }).toBitmap());
+}
+const coverTracker = createCoverTracker({
+  fetchBitmap: fetchCoverBitmap,
+  wanted: () => Boolean(themeState?.coverWanted()),
+  onColour: (rgb) => themeState?.setCover(rgb),
+});
 let isQuitting = false;
 // Incremented on every page load so a watch started for an earlier page stops polling.
 let playerWatchId = 0;
@@ -374,6 +389,7 @@ async function updateActivity(app: Electron.App, currentTimeChanged: boolean) {
   if (!r || seq !== updateSeq) return;
   const result: JSResult = JSON.parse(r);
   void updateTrayPlayback();
+  coverTracker.track(result.coverUrl || null);
 
   // The live link does not depend on Discord: publish before Discord's deduplication and connection checks.
   if (Config.get(app, 'live_link')) {

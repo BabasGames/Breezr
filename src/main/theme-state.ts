@@ -1,5 +1,6 @@
 import { defaultSourcePath, type ExternalPalette, type PathEnv, type SourceUpdate } from '../shared/palette';
 import type { ThemeConfig } from '../shared/theme-model';
+import { coverPalette, type Rgb } from '../shared/cover-palette';
 import type { SourceHandle } from './theme-source';
 
 // No Electron import: everything platform-specific is injected (and faked in tests).
@@ -15,7 +16,7 @@ export interface ThemeStateDeps {
   env: PathEnv;
   readOnce(theme: ThemeConfig): Promise<SourceUpdate>;
   watch(theme: ThemeConfig, initial: ExternalPalette | null, onUpdate: (u: SourceUpdate) => void): SourceHandle;
-  apply(theme: ThemeConfig, palette: ExternalPalette | null): Promise<void>;
+  apply(theme: ThemeConfig, palette: ExternalPalette | null, cover: ExternalPalette | null): Promise<void>;
   notify(update: SourceUpdate & { forSource: string }): void;
   loadCache(key: string): ExternalPalette | null;
   saveCache(key: string, palette: ExternalPalette): void;
@@ -42,6 +43,8 @@ export class ThemeState {
   private generation = 0;
   private modalOpen = false;
   private stopped = false;
+  /** Average colour of the playing track's cover; null when nothing is loaded. */
+  private coverRgb: Rgb | null = null;
 
   constructor(private readonly deps: ThemeStateDeps) {}
 
@@ -50,10 +53,23 @@ export class ThemeState {
     await this.restartSource(null);
   }
 
-  displayed(): { theme: ThemeConfig; palette: ExternalPalette | null } {
+  displayed(): { theme: ThemeConfig; palette: ExternalPalette | null; cover: ExternalPalette | null } {
     const theme = this.draft ?? this.saved;
     if (!theme) throw new Error('ThemeState used before start()');
-    return { theme, palette: this.paletteFor(this.keyOf(theme)) };
+    return { theme, palette: this.paletteFor(this.keyOf(theme)), cover: this.coverFor(theme) };
+  }
+
+  /** The playing cover's colour changed (null: nothing loaded, or unreadable). */
+  setCover(rgb: Rgb | null): void {
+    this.coverRgb = rgb;
+    if (this.stopped || !this.saved) return;
+    const { theme, palette, cover } = this.displayed();
+    void this.deps.apply(theme, palette, cover);
+  }
+
+  /** Whether the cover's colour is needed: cover mode is on in the saved theme or in the settings being edited. */
+  coverWanted(): boolean {
+    return Boolean(this.saved?.cover.enabled || this.draft?.cover.enabled);
   }
 
   savedSource(): SourceUpdate & { forSource: string } {
@@ -75,8 +91,8 @@ export class ThemeState {
     this.endPreview();
     this.modalOpen = false;
     this.shownKey = null;
-    const { theme, palette } = this.displayed();
-    return this.deps.apply(theme, palette);
+    const { theme, palette, cover } = this.displayed();
+    return this.deps.apply(theme, palette, cover);
   }
 
   async preview(draft: ThemeConfig): Promise<void> {
@@ -93,13 +109,13 @@ export class ThemeState {
       this.shownKey = key;
       this.deps.notify({ ...this.updateFor(key), forSource: key });
     }
-    await this.deps.apply(draft, this.paletteFor(key));
+    await this.deps.apply(draft, this.paletteFor(key), this.coverFor(draft));
   }
 
   async cancel(): Promise<void> {
     this.endPreview();
-    const { theme, palette } = this.displayed();
-    await this.deps.apply(theme, palette);
+    const { theme, palette, cover } = this.displayed();
+    await this.deps.apply(theme, palette, cover);
   }
 
   async save(saved: ThemeConfig): Promise<void> {
@@ -109,8 +125,8 @@ export class ThemeState {
     this.saved = saved;
     this.endPreview();
     if (key !== previous) await this.restartSource(previewed);
-    const { theme, palette } = this.displayed();
-    await this.deps.apply(theme, palette);
+    const { theme, palette, cover } = this.displayed();
+    await this.deps.apply(theme, palette, cover);
   }
 
   stop(): void {
@@ -170,11 +186,25 @@ export class ThemeState {
     if (generation !== this.generation || this.stopped) return;
     this.savedUpdate = update;
     if (update.palette) this.deps.saveCache(this.savedKey, update.palette);
-    const { theme, palette } = this.displayed();
+    const { theme, palette, cover } = this.displayed();
     // Previewing another source: keep this palette for later, leave the preview alone.
     if (this.keyOf(theme) !== this.savedKey) return;
     this.shownKey = this.savedKey;
     this.deps.notify({ ...update, forSource: this.savedKey });
-    void this.deps.apply(theme, palette);
+    void this.deps.apply(theme, palette, cover);
   }
+
+  /**
+   * The cover's palette for `theme`, or null. While the settings edit anything but the cover section, the source's
+   * colours show instead, so the user sees what they are editing (the cover comes back when the settings close).
+   */
+  private coverFor(theme: ThemeConfig): ExternalPalette | null {
+    if (!theme.cover.enabled || !this.coverRgb) return null;
+    if (this.draft && this.saved && !sameApartFromCover(this.draft, this.saved)) return null;
+    return coverPalette(this.coverRgb, theme.cover.mode);
+  }
+}
+
+function sameApartFromCover(a: ThemeConfig, b: ThemeConfig): boolean {
+  return JSON.stringify({ ...a, cover: null }) === JSON.stringify({ ...b, cover: null });
 }

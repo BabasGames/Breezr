@@ -1,7 +1,9 @@
 import type { WebContents } from 'electron';
 import type { ExternalPalette } from '../shared/palette';
-import { buildThemeVars, themeToCss, type ThemeConfig } from '../shared/theme-model';
+import type { ThemeConfig } from '../shared/theme-model';
+import { pageCss } from '../shared/theme-css';
 import { log } from './log';
+import { swapWithFade } from './theme-fade';
 
 let insertedKey: string | undefined;
 let insertedCss = '';
@@ -10,15 +12,15 @@ let documentGeneration = 0;
 let queue: Promise<void> = Promise.resolve();
 
 /**
- * Shows `theme` (+ the external palette) in the page. Calls are serialized so fast previews never leave a
+ * Shows `theme` (+ the external palette, + the playing cover's palette in cover mode) in the page. Calls are serialized so fast previews never leave a
  * stale sheet behind; identical CSS is not re-injected.
  */
-export function applyTheme(wc: WebContents, theme: ThemeConfig, palette: ExternalPalette | null): Promise<void> {
+export function applyTheme(wc: WebContents, theme: ThemeConfig, palette: ExternalPalette | null, cover: ExternalPalette | null): Promise<void> {
   const generation = documentGeneration;
   queue = queue.then(async () => {
     // Queued for a document that is gone: the new document's own apply will show the right colours.
     if (wc.isDestroyed() || generation !== documentGeneration) return;
-    const css = theme.enabled ? themeToCss(buildThemeVars(theme, palette)) : '';
+    const css = pageCss({ theme, palette, cover });
     if (css === insertedCss) return;
 
     const mutate = async () => {
@@ -36,7 +38,9 @@ export function applyTheme(wc: WebContents, theme: ThemeConfig, palette: Externa
       if (oldKey) await wc.removeInsertedCSS(oldKey).catch(() => undefined);
     };
 
-    await mutate();
+    // Cover mode: a cross-fade from the old colours (not on the very first sheet, nothing to fade from).
+    if (theme.cover.enabled && insertedCss) await swapWithFade((js) => wc.executeJavaScript(js, true), mutate);
+    else await mutate();
   }).catch((e) => log('Theme', 'Could not apply the theme:', String(e)));
   return queue;
 }

@@ -9,7 +9,7 @@ const ok = (accent: string): SourceUpdate => ({ palette: pal(accent), status: { 
 const theme = (patch: Partial<ThemeConfig>): ThemeConfig => ({ ...DEFAULT_THEME, enabled: true, ...patch });
 const flush = () => new Promise((r) => setTimeout(r, 0));
 
-type Applied = { source: string; accent: string | undefined };
+type Applied = { source: string; accent: string | undefined; cover?: string };
 let applied: Applied[];
 let notified: (SourceUpdate & { forSource: string })[];
 let watchers: { source: string; initial: ExternalPalette | null; onUpdate: (u: SourceUpdate) => void; stopped: boolean }[];
@@ -35,7 +35,9 @@ beforeEach(() => {
       watchers.push(w);
       return { stop: () => { w.stopped = true; } };
     },
-    apply: async (t, palette) => { applied.push({ source: t.source, accent: palette?.colors.accent }); },
+    apply: async (t, palette, cover) => {
+      applied.push({ source: t.source, accent: palette?.colors.accent, ...(cover ? { cover: cover.colors.background } : {}) });
+    },
     notify: (u) => { notified.push(u); },
     loadCache: (key) => cache[key] ?? null,
     saveCache: (key, p) => { cache[key] = p; },
@@ -217,3 +219,81 @@ describe('ThemeState', () => {
   });
 
 });
+
+describe('ThemeState cover layer', () => {
+  const RED: [number, number, number] = [200, 30, 30];
+  const coverOn = (patch: Partial<ThemeConfig> = {}) =>
+    theme({ source: 'caelestia', cover: { enabled: true, mode: 'cover', scope: 'everywhere' }, ...patch });
+
+  test('setCover applies the cover', async () => {
+    const s = new ThemeState(deps);
+    await s.start(coverOn());
+    s.setCover(RED);
+    await flush();
+    expect(applied.at(-1)).toEqual({ source: 'caelestia', accent: '#caeca0', cover: '#c81e1e' });
+  });
+
+  test('setCover(null) returns to the source', async () => {
+    const s = new ThemeState(deps);
+    await s.start(coverOn());
+    s.setCover(RED);
+    s.setCover(null);
+    await flush();
+    expect(applied.at(-1)).toEqual({ source: 'caelestia', accent: '#caeca0' });
+  });
+
+  test('cover mode off ignores setCover', async () => {
+    const s = new ThemeState(deps);
+    await s.start(theme({ source: 'caelestia' }));
+    s.setCover(RED);
+    await flush();
+    expect(s.displayed().cover).toBeNull();
+    expect(applied.every((a) => a.cover === undefined)).toBe(true);
+  });
+
+  test('editing the source in the modal hides the cover', async () => {
+    const s = new ThemeState(deps);
+    await s.start(coverOn());
+    s.setCover(RED);
+    s.setModalOpen(true);
+    await s.preview(coverOn({ colors: { ...DEFAULT_THEME.colors, accent: '#010101' } }));
+    expect(applied.at(-1)?.cover).toBeUndefined();
+    // The cover comes back once the settings close.
+    await s.cancel();
+    expect(applied.at(-1)?.cover).toBe('#c81e1e');
+  });
+
+  test('editing only the cover mode previews the cover', async () => {
+    const s = new ThemeState(deps);
+    await s.start(coverOn());
+    s.setCover(RED);
+    s.setModalOpen(true);
+    await s.preview(coverOn({ cover: { enabled: true, mode: 'cover-dark', scope: 'everywhere' } }));
+    expect(applied.at(-1)?.cover).toBeDefined();
+    expect(applied.at(-1)?.cover).not.toBe('#c81e1e');
+  });
+
+  test('a new colour while previewing another source is kept for later', async () => {
+    const s = new ThemeState(deps);
+    await s.start(coverOn());
+    s.setModalOpen(true);
+    await s.preview(coverOn({ source: 'pywal' }));
+    s.setCover(RED);
+    await flush();
+    expect(applied.at(-1)?.cover).toBeUndefined();
+    await s.cancel();
+    expect(applied.at(-1)?.cover).toBe('#c81e1e');
+  });
+
+  test('coverWanted follows the saved theme and the draft', async () => {
+    const s = new ThemeState(deps);
+    await s.start(theme({ source: 'caelestia' }));
+    expect(s.coverWanted()).toBe(false);
+    s.setModalOpen(true);
+    await s.preview(coverOn());
+    expect(s.coverWanted()).toBe(true);
+    await s.cancel();
+    expect(s.coverWanted()).toBe(false);
+  });
+});
+
