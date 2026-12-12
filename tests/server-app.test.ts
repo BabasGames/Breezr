@@ -719,4 +719,16 @@ describe('no-music note for the owner', () => {
     await play('Nomusic008', '3');
     expect((await viewers('Nomusic008')).video).toEqual({ trackId: '3', state: 'none' });
   });
+
+  test('a track change without a note does not wake the owner for nothing', async () => {
+    await play('Nomusic009', '1');
+    const answer = Promise.race([
+      viewers('Nomusic009', '?since=0&video='),
+      new Promise((r) => setTimeout(() => r('held'), 300)),
+    ]);
+    await new Promise((r) => setTimeout(r, 50));
+    await play('Nomusic009', '2');
+    expect(await answer).toBe('held');
+  });
 });
+

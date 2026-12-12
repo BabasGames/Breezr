@@ -1,6 +1,11 @@
 // The lyrics view's calm mode, without the DOM: buttons show on any mouse move and go after `delayMs` of stillness,
 // never while the pointer rests on them or the keyboard is on them.
 
+/** Only keyboard focus holds the buttons: a mouse click also focuses a button, and must not stop the calm mode. */
+export function holdsFocus(target: { matches(selector: string): boolean }): boolean {
+  return target.matches(':focus-visible');
+}
+
 export function createCalmTimer(opts: {
   delayMs: number;
   now(): number;
@@ -45,6 +50,11 @@ export function createCalmTimer(opts: {
       stopTimer();
     },
     moved: wake,
+    /** The pointer left the window: it no longer rests on the buttons, wherever it left from. */
+    left() {
+      pointerIn = false;
+      if (open && !focusIn && calm === false) wake();
+    },
     pointerInHeader(inside: boolean) {
       pointerIn = inside;
       wake();

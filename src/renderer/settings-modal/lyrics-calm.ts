@@ -1,4 +1,4 @@
-import { createCalmTimer } from '../../shared/calm-timer';
+import { createCalmTimer, holdsFocus } from '../../shared/calm-timer';
 import { LYRICS_OPEN_CLASS } from '../../shared/theme-css';
 import type { CalmButton } from '../../shared/config-schema';
 
@@ -93,8 +93,9 @@ export function startLyricsPage(settings: () => CalmSettings) {
     });
     found.addEventListener('focusin', (event) => {
       const header = findButtons(found).header;
-      const target = event.target as Node;
-      timer.focusInHeader(Boolean(header?.contains(target) || (target as Element).hasAttribute?.(ATTR)));
+      const target = event.target as Element;
+      const onButtons = Boolean(header?.contains(target) || target.hasAttribute?.(ATTR));
+      timer.focusInHeader(onButtons && holdsFocus(target));
     });
     found.addEventListener('focusout', () => timer.focusInHeader(false));
   }
@@ -120,6 +121,9 @@ export function startLyricsPage(settings: () => CalmSettings) {
     // Deezer redraws parts of the view (new track, translation): new nodes get the current look.
     paint();
   }
+
+  // Leaving the window over the header sends no pointerover elsewhere: without this, the buttons would stay.
+  document.documentElement.addEventListener('mouseleave', () => timer.left());
 
   new MutationObserver(() => {
     if (scheduled) return;

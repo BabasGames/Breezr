@@ -51,7 +51,7 @@ export function createThemeState(app: Electron.App, win: BrowserWindow): ThemeSt
       const { path, parse } = fileSource(theme);
       return watchFileSource({ path, parse, home: env.home, onUpdate, initial });
     },
-    apply: (theme, palette, cover) => applyTheme(win.webContents, theme, palette, cover),
+    apply: (theme, palette, cover, fade) => applyTheme(win.webContents, theme, palette, cover, fade),
     notify: (update: SourceUpdate & { forSource: string }) => {
       if (win.isDestroyed()) return;
       // Only a trusted Deezer page gets it (it may be read by the page's own scripts).

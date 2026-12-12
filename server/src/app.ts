@@ -244,6 +244,8 @@ export function createApp(opts: {
     const state = validateLiveState(raw);
     if (!state) return send(res, 400, { error: 'invalid state' });
     if (!authorize(req, res, id, secret)) return;
+    // What the owner's waiting request knows before this state replaces the old one.
+    const noteBefore = noteKey(id);
     const result = await store.put(id, secret, state);
     if ((result === 'ok' || result === 'created') && trackStarts.get(id)?.trackId !== state.track.id) {
       trackStarts.set(id, { trackId: state.track.id, at: now() });
@@ -252,8 +254,8 @@ export function createApp(opts: {
         if (trackId !== state.track.id && trackId !== state.next?.id) notes!.delete(trackId);
       }
       if (notes && !notes.size) noMusic.delete(id);
-      // The owner's waiting request learns the new track's note (or that there is none).
-      wakeViewerWaiters(id);
+      // The owner's waiting request learns the new track's note, only when that changes what it knows.
+      if (noteKey(id) !== noteBefore) wakeViewerWaiters(id);
     }
     if (result === 'forbidden') return send(res, 403, { error: 'wrong key' });
     if (result === 'gone') return send(res, 410, { error: 'link deleted' });

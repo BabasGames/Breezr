@@ -16,7 +16,8 @@ export interface ThemeStateDeps {
   env: PathEnv;
   readOnce(theme: ThemeConfig): Promise<SourceUpdate>;
   watch(theme: ThemeConfig, initial: ExternalPalette | null, onUpdate: (u: SourceUpdate) => void): SourceHandle;
-  apply(theme: ThemeConfig, palette: ExternalPalette | null, cover: ExternalPalette | null): Promise<void>;
+  /** `fade`: the colours change because the cover did (a cross-fade suits that, not a settings preview). */
+  apply(theme: ThemeConfig, palette: ExternalPalette | null, cover: ExternalPalette | null, fade?: boolean): Promise<void>;
   notify(update: SourceUpdate & { forSource: string }): void;
   loadCache(key: string): ExternalPalette | null;
   saveCache(key: string, palette: ExternalPalette): void;
@@ -64,7 +65,7 @@ export class ThemeState {
     this.coverRgb = rgb;
     if (this.stopped || !this.saved) return;
     const { theme, palette, cover } = this.displayed();
-    void this.deps.apply(theme, palette, cover);
+    void this.deps.apply(theme, palette, cover, true);
   }
 
   /** Whether the cover's colour is needed: cover mode is on in the saved theme or in the settings being edited. */

@@ -9,7 +9,7 @@ const ok = (accent: string): SourceUpdate => ({ palette: pal(accent), status: { 
 const theme = (patch: Partial<ThemeConfig>): ThemeConfig => ({ ...DEFAULT_THEME, enabled: true, ...patch });
 const flush = () => new Promise((r) => setTimeout(r, 0));
 
-type Applied = { source: string; accent: string | undefined; cover?: string };
+type Applied = { source: string; accent: string | undefined; cover?: string; fade?: true };
 let applied: Applied[];
 let notified: (SourceUpdate & { forSource: string })[];
 let watchers: { source: string; initial: ExternalPalette | null; onUpdate: (u: SourceUpdate) => void; stopped: boolean }[];
@@ -35,8 +35,8 @@ beforeEach(() => {
       watchers.push(w);
       return { stop: () => { w.stopped = true; } };
     },
-    apply: async (t, palette, cover) => {
-      applied.push({ source: t.source, accent: palette?.colors.accent, ...(cover ? { cover: cover.colors.background } : {}) });
+    apply: async (t, palette, cover, fade) => {
+      applied.push({ source: t.source, accent: palette?.colors.accent, ...(cover ? { cover: cover.colors.background } : {}), ...(fade ? { fade } : {}) });
     },
     notify: (u) => { notified.push(u); },
     loadCache: (key) => cache[key] ?? null,
@@ -230,7 +230,16 @@ describe('ThemeState cover layer', () => {
     await s.start(coverOn());
     s.setCover(RED);
     await flush();
-    expect(applied.at(-1)).toEqual({ source: 'caelestia', accent: '#caeca0', cover: '#c81e1e' });
+    expect(applied.at(-1)).toEqual({ source: 'caelestia', accent: '#caeca0', cover: '#c81e1e', fade: true });
+  });
+
+  test('only a new cover asks for a cross-fade, not a settings preview', async () => {
+    const s = new ThemeState(deps);
+    await s.start(coverOn());
+    s.setCover(RED);
+    s.setModalOpen(true);
+    await s.preview(coverOn({ cover: { enabled: true, mode: 'cover-dark', scope: 'everywhere' } }));
+    expect(applied.at(-1)?.fade).toBeUndefined();
   });
 
   test('setCover(null) returns to the source', async () => {
@@ -239,7 +248,7 @@ describe('ThemeState cover layer', () => {
     s.setCover(RED);
     s.setCover(null);
     await flush();
-    expect(applied.at(-1)).toEqual({ source: 'caelestia', accent: '#caeca0' });
+    expect(applied.at(-1)).toEqual({ source: 'caelestia', accent: '#caeca0', fade: true });
   });
 
   test('cover mode off ignores setCover', async () => {

@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test';
-import { createCalmTimer } from '../src/shared/calm-timer';
+import { createCalmTimer, holdsFocus } from '../src/shared/calm-timer';
 
 function setup() {
   let t = 0;
@@ -93,5 +93,22 @@ describe('calm timer', () => {
     timer.moved();
     timer.moved();
     expect(changes).toEqual([false]);
+  });
+
+  test('the pointer leaving the window over the header lets the buttons go', () => {
+    const { timer, advance, changes } = setup();
+    timer.opened();
+    timer.pointerInHeader(true);
+    timer.left();
+    advance(2500);
+    expect(changes.at(-1)).toBe(true);
+  });
+});
+
+describe('holdsFocus', () => {
+  const el = (focusVisible: boolean) => ({ matches: (selector: string) => selector === ':focus-visible' && focusVisible });
+  test('keyboard focus holds the buttons, a mouse click does not', () => {
+    expect(holdsFocus(el(true))).toBe(true);
+    expect(holdsFocus(el(false))).toBe(false);
   });
 });

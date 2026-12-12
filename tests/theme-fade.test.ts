@@ -40,4 +40,14 @@ describe('swapWithFade', () => {
     await expect(swapWithFade(run, async () => { throw new Error('css'); })).rejects.toThrow('css');
     expect(log).toEqual(['start', 'end']);
   });
+
+  test('lyrics-only cover mode fades only while the lyrics view is open', async () => {
+    const scripts: string[] = [];
+    await swapWithFade(async (js) => { scripts.push(js); return false; }, async () => undefined, { lyricsOnly: true });
+    expect(scripts[0]).toContain("classList.contains('breezr-lyrics-open')");
+    scripts.length = 0;
+    await swapWithFade(async (js) => { scripts.push(js); return false; }, async () => undefined);
+    expect(scripts[0]).not.toContain('breezr-lyrics-open');
+  });
 });
+
