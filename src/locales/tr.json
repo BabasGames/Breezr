@@ -188,5 +188,7 @@
   "settings.lyrics.hide.noMusic": "Müzik yok",
   "settings.lyrics.hide.close": "Kapat",
   "settings.lyrics.hide.report": "Sorun bildir",
-  "settings.lyrics.hide.translate": "Çeviri"
+  "settings.lyrics.hide.translate": "Çeviri",
+  "lyrics.noMusic": "Sayfanda bu parça için YouTube müziği yok",
+  "lyrics.noMusicLimit": "YouTube'un günlük sınırına ulaşıldı: müzik {time} civarında geri gelir"
 }

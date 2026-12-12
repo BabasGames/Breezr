@@ -41,9 +41,15 @@ import { startLyricsShareButton } from './lyrics-share';
     startTopbarButtons(() => { void modal.open(); }, {
       back: t('nav.back'), forward: t('nav.forward'), settings: t('settings.openButton'),
     });
+    const hour = (at: number) => new Intl.DateTimeFormat(document.documentElement.lang || undefined, { hour: 'numeric', minute: '2-digit' }).format(at);
     startLyricsShareButton(() => bridge().live.share(), { share: t('lyrics.share'), copied: t('lyrics.shareCopied') }, {
-      count: async () => (await bridge().live.viewers()).viewers,
+      read: async () => {
+        const { viewers, music, video } = await bridge().live.viewers();
+        return { count: viewers, video, resetAt: music?.resetAt ?? null };
+      },
       describe: (count) => t('settings.general.liveViewers', { count }),
+      describeNoMusic: (video, resetAt) => (video === 'limit' && resetAt
+        ? t('lyrics.noMusicLimit', { time: hour(resetAt) }) : t('lyrics.noMusic')),
     });
   });
 })();

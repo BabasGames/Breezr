@@ -37,9 +37,12 @@ export interface BreezrBridge {
     set(on: boolean): Promise<{ url: string | null }>;
     /**
      * How many pages follow the link right now; null when the link is off or the server unreachable. `music`: new
-     * tracks that can still get YouTube music today, and when that starts again.
+     * tracks that can still get YouTube music today, and when that starts again. `video`: the viewers got no music
+     * for the track playing now ('none' found, or the day's 'limit').
      */
-    viewers(): Promise<{ viewers: number | null; music: { left: number; resetAt: number } | null }>;
+    viewers(): Promise<{
+      viewers: number | null; music: { left: number; resetAt: number } | null; video: 'none' | 'limit' | null;
+    }>;
     /** Replaces the link: the old one stops working. */
     renew(): Promise<{ url: string }>;
   };

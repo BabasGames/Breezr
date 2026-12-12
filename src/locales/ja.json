@@ -187,5 +187,7 @@
   "settings.lyrics.hide.noMusic": "音楽なし",
   "settings.lyrics.hide.close": "閉じる",
   "settings.lyrics.hide.report": "問題を報告",
-  "settings.lyrics.hide.translate": "翻訳"
+  "settings.lyrics.hide.translate": "翻訳",
+  "lyrics.noMusic": "この曲の YouTube の音楽はページにありません",
+  "lyrics.noMusicLimit": "YouTube の1日の上限に達しました。音楽は {time} ごろに戻ります"
 }

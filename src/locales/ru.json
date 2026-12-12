@@ -195,5 +195,7 @@
   "settings.lyrics.hide.noMusic": "Нет музыки",
   "settings.lyrics.hide.close": "Закрыть",
   "settings.lyrics.hide.report": "Сообщить о проблеме",
-  "settings.lyrics.hide.translate": "Перевод"
+  "settings.lyrics.hide.translate": "Перевод",
+  "lyrics.noMusic": "На вашей странице нет музыки YouTube для этого трека",
+  "lyrics.noMusicLimit": "Дневной лимит YouTube исчерпан: музыка вернётся около {time}"
 }

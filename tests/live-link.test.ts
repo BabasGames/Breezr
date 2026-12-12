@@ -74,6 +74,50 @@ describe('live link', () => {
     expect(link.music()).toEqual({ left: 37, resetAt: 99 });
   });
 
+  /** A server whose answer carries a no-music note; waiting requests (?since=) are recorded and never answered. */
+  const noteServer = (note: { trackId: string; state: string }) => {
+    const held: URL[] = [];
+    const fn = (async (input: string | URL | Request) => {
+      const url = new URL(String(input));
+      if (!url.pathname.endsWith('/viewers')) return new Response(null, { status: 204 });
+      if (url.searchParams.has('since')) {
+        held.push(url);
+        return new Promise<Response>(() => undefined);
+      }
+      return new Response(JSON.stringify({ viewers: 1, video: note }), { status: 200 });
+    }) as typeof fetch;
+    return { fn, held };
+  };
+
+  test('a note for the playing track is exposed', async () => {
+    setup();
+    const link = make(noteServer({ trackId: '1', state: 'none' }).fn);
+    await link.enable();
+    link.publish(state());
+    await link.viewers();
+    expect(link.videoNote()).toBe('none');
+  });
+
+  test('a note for another track is hidden', async () => {
+    setup();
+    const link = make(noteServer({ trackId: '1', state: 'limit' }).fn);
+    await link.enable();
+    link.publish(state({ track: { ...state().track, id: '2' } }));
+    await link.viewers();
+    expect(link.videoNote()).toBeNull();
+  });
+
+  test('the held request sends the note it knows', async () => {
+    setup();
+    const { fn, held } = noteServer({ trackId: '1', state: 'none' });
+    const link = make(fn);
+    await link.enable();
+    link.publish(state());
+    await link.viewers();
+    await wait(10);
+    expect(held[0]?.searchParams.get('video')).toBe('1:none');
+  });
+
   test('a server that answers at once without news is not asked again and again', async () => {
     setup();
     let asked = 0;
@@ -276,12 +320,12 @@ describe('live link', () => {
     await link.enable();
     expect(await link.viewers()).toBe(3);
     await wait(10);
-    expect(calls).toEqual(['viewers auth', 'viewers?since=3 auth']);
+    expect(calls).toEqual(['viewers auth', 'viewers?since=3&video= auth']);
     // A new page opens: the waiting request answers, and the next read has it without asking again.
     waiting.shift()!(4);
     await wait(10);
     expect(await link.viewers()).toBe(4);
-    expect(calls.at(-1)).toBe('viewers?since=4 auth');
+    expect(calls.at(-1)).toBe('viewers?since=4&video= auth');
     // Nobody asked for a while (lyrics view closed): the watch stops after its current request.
     now += 16_000;
     waiting.shift()!(4);

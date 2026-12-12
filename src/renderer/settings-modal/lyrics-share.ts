@@ -65,12 +65,22 @@ const BADGE_STYLE = [
   'font:600 14px/1 Inter, system-ui, sans-serif', 'font-variant-numeric:tabular-nums',
   'color:var(--tempo-colors-icon-neutral-primary-default, currentColor)', '-webkit-app-region:no-drag',
 ].join(';');
+// A music note, struck through: the page's viewers get no music for this track.
+const NO_MUSIC_ICON = '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/><path d="M3 3l18 18"/></svg>';
+
+/** What the lyrics header shows about the live link, read every 2 s while the view is open. */
+export interface ViewersSource {
+  read(): Promise<{ count: number | null; video: 'none' | 'limit' | null; resetAt: number | null }>;
+  describe(count: number): string;
+  describeNoMusic(video: 'none' | 'limit', resetAt: number | null): string;
+}
+
 const EYE_ICON = '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>';
 
 export function startLyricsShareButton(
   share: () => Promise<{ url: string }>,
   labels: { share: string; copied: string },
-  viewers?: { count: () => Promise<number | null>; describe: (count: number) => string },
+  viewers?: ViewersSource,
 ) {
   const ensure = () => {
     const view = document.querySelector('.player-lyrics-full');
@@ -114,8 +124,11 @@ export function startLyricsShareButton(
   setInterval(ensure, 1000);
 }
 
-/** "👁 3": how many people follow the live link, shown only when someone does; re-read every 2 s while the view is open. */
-function viewerBadge(viewers: { count: () => Promise<number | null>; describe: (count: number) => string }): HTMLElement {
+/**
+ * "👁 3": how many people follow the live link, shown only when someone does; re-read every 2 s while the view is
+ * open. A struck-through note follows it when those viewers get no music for the track playing now.
+ */
+function viewerBadge(viewers: ViewersSource): HTMLElement {
   const badge = document.createElement('span');
   badge.className = 'breezr-lyrics-viewers';
   badge.style.cssText = BADGE_STYLE;
@@ -123,16 +136,27 @@ function viewerBadge(viewers: { count: () => Promise<number | null>; describe: (
   badge.style.display = 'none';
   badge.innerHTML = EYE_ICON; // static SVG constant only
   const number = document.createElement('span');
-  badge.append(number);
+  const noMusic = document.createElement('span');
+  noMusic.className = 'breezr-lyrics-nomusic';
+  noMusic.setAttribute('role', 'img');
+  noMusic.style.cssText = 'display:none;align-items:center;margin-inline-start:6px';
+  noMusic.innerHTML = NO_MUSIC_ICON; // static SVG constant only
+  badge.append(number, noMusic);
   const refresh = () => {
     if (!badge.isConnected && badge.dataset.started) return clearInterval(timer);
     badge.dataset.started = '1';
-    void viewers.count().then((count) => {
+    void viewers.read().then(({ count, video, resetAt }) => {
       badge.style.display = count ? 'inline-flex' : 'none';
       if (!count) return;
       number.textContent = String(count);
-      badge.title = viewers.describe(count);
-      badge.setAttribute('aria-label', viewers.describe(count));
+      // The label goes on the number, so the note's own label is not swallowed by the badge's.
+      number.title = viewers.describe(count);
+      number.setAttribute('aria-label', viewers.describe(count));
+      noMusic.style.display = video ? 'inline-flex' : 'none';
+      if (video) {
+        noMusic.title = viewers.describeNoMusic(video, resetAt);
+        noMusic.setAttribute('aria-label', noMusic.title);
+      }
     }).catch(() => undefined);
   };
   // A local read: the main process keeps the count fresh with one request waiting on the server.

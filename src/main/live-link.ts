@@ -7,6 +7,8 @@ import { log as defaultLog } from './log';
 interface Credentials { id: string; secret: string }
 /** New tracks that can still get YouTube music today, and when that starts again (server time). */
 export interface MusicBudget { left: number; resetAt: number }
+/** The link's viewers got no YouTube music for a track: none found, or the day's limit was reached. */
+export interface VideoNote { trackId: string; state: 'none' | 'limit' }
 interface LinkFile extends Partial<Credentials> { pendingDelete?: Credentials[] }
 
 const REQUEST_TIMEOUT_MS = 5000;
@@ -60,6 +62,9 @@ export function createLiveLink(opts: {
   let known: { id: string; count: number } | null = null;
   // Comes with every viewer count; null until the server says (an older server never does).
   let music: MusicBudget | null = null;
+  // Comes with every viewer count too; null when the server has nothing to say about the music.
+  let note: VideoNote | null = null;
+  const noteKey = () => (note ? `${note.trackId}:${note.state}` : '');
   let lastAsked = 0;
   let watching = false;
   let stopped = false;
@@ -154,14 +159,19 @@ export function createLiveLink(opts: {
 
   async function readViewers(creds: Credentials, since: number | null, timeoutMs: number): Promise<number | null> {
     try {
-      const query = since === null ? '' : `?since=${since}`;
+      // With the count, the note Breezr knows: the server holds the request until either changes.
+      const query = since === null ? '' : `?${new URLSearchParams({ since: String(since), video: noteKey() })}`;
       const res = await doFetch(`${endpoint(creds.id)}/viewers${query}`, {
         headers: { Authorization: `Bearer ${creds.secret}` }, signal: AbortSignal.timeout(timeoutMs),
       });
       if (!res.ok) return null;
-      const body = (await res.json()) as { viewers?: unknown; music?: { left?: unknown; resetAt?: unknown } };
+      const body = (await res.json()) as {
+        viewers?: unknown; music?: { left?: unknown; resetAt?: unknown }; video?: { trackId?: unknown; state?: unknown };
+      };
       const m = body.music;
       music = m && typeof m.left === 'number' && typeof m.resetAt === 'number' ? { left: m.left, resetAt: m.resetAt } : null;
+      const v = body.video;
+      note = v && typeof v.trackId === 'string' && (v.state === 'none' || v.state === 'limit') ? { trackId: v.trackId, state: v.state } : null;
       return typeof body.viewers === 'number' ? body.viewers : null;
     } catch {
       return null;
@@ -176,10 +186,11 @@ export function createLiveLink(opts: {
       while (!stopped && now() - lastAsked <= VIEWERS_WATCH_IDLE_MS && credentials()?.id === creds.id && known?.id === creds.id) {
         const asked = now();
         const before = known.count;
+        const noteBefore = noteKey();
         const count = await readViewers(creds, before, VIEWERS_WAIT_TIMEOUT_MS);
         // A failure, or an answer at once with nothing new (the server is not holding the request, e.g. too many
         // waiting for this link): pause, or this loop would ask again and again.
-        if (count === null || (count === before && now() - asked < VIEWERS_QUICK_MS)) {
+        if (count === null || (count === before && noteKey() === noteBefore && now() - asked < VIEWERS_QUICK_MS)) {
           await new Promise((r) => setTimeout(r, VIEWERS_RETRY_MS));
           if (count === null) continue;
         }
@@ -199,6 +210,8 @@ export function createLiveLink(opts: {
     disable,
     /** What the last viewer count said about today's music (see MusicBudget); null when unknown. */
     music: (): MusicBudget | null => (credentials() ? music : null),
+    /** Whether the viewers got no music for the track playing now (see VideoNote); null otherwise. */
+    videoNote: (): VideoNote['state'] | null => (credentials() && note && note.trackId === latest?.track.id ? note.state : null),
     async renew(): Promise<string> {
       await disable();
       return enable();

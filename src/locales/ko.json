@@ -187,5 +187,7 @@
   "settings.lyrics.hide.noMusic": "음악 없음",
   "settings.lyrics.hide.close": "닫기",
   "settings.lyrics.hide.report": "문제 신고",
-  "settings.lyrics.hide.translate": "번역"
+  "settings.lyrics.hide.translate": "번역",
+  "lyrics.noMusic": "페이지에 이 곡의 YouTube 음악이 없어요",
+  "lyrics.noMusicLimit": "YouTube 일일 한도에 도달했어요. 음악은 {time}쯤 돌아와요"
 }

@@ -189,5 +189,7 @@
   "settings.lyrics.hide.noMusic": "Keine Musik",
   "settings.lyrics.hide.close": "Schließen",
   "settings.lyrics.hide.report": "Problem melden",
-  "settings.lyrics.hide.translate": "Übersetzung"
+  "settings.lyrics.hide.translate": "Übersetzung",
+  "lyrics.noMusic": "Deine Seite hat für diesen Titel keine YouTube-Musik",
+  "lyrics.noMusicLimit": "Tageslimit von YouTube erreicht: Die Musik kommt gegen {time} zurück"
 }
