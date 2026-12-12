@@ -54,6 +54,29 @@ describe('pickOfficial (first search)', () => {
 });
 
 describe('pickTopic (YouTube Music audio)', () => {
+  const topicUpload = (title: string, durationSec: number) => video({
+    id: 'topic', title, durationSec, channelTitle: 'JVKE - Topic', description: 'Provided to YouTube by The Orchard Enterprises',
+  });
+
+  test('another version of the song is not the track (golden hour, orchestral)', () => {
+    const q: TrackQuery = { trackId: '1898901177', artist: 'JVKE', title: 'golden hour', durationSec: 209 };
+    for (const title of ['golden hour (Orchestral Version)', 'golden hour (piano version)', 'golden hour (Extended Mix)', 'golden hour (Demo)']) {
+      expect({ title, pick: pickTopic([topicUpload(title, 209)], q) }).toEqual({ title, pick: null });
+    }
+    expect(pickTopic([topicUpload('golden hour', 209)], q)).not.toBeNull();
+  });
+
+  test('a single or album version is the same recording', () => {
+    const q: TrackQuery = { trackId: '1645426722', artist: 'JVKE', title: 'golden hour', durationSec: 209 };
+    expect(pickTopic([topicUpload('golden hour (Single Version)', 209)], q)).not.toBeNull();
+    expect(pickTopic([topicUpload('golden hour (Album Version)', 209)], q)).not.toBeNull();
+  });
+
+  test('a version named in the Deezer title still matches', () => {
+    const q: TrackQuery = { trackId: '1', artist: 'JVKE', title: 'golden hour (Orchestral Version)', durationSec: 210 };
+    expect(pickTopic([topicUpload('golden hour (Orchestral Version)', 210)], q)).not.toBeNull();
+  });
+
   test('505: the studio version, not the live ones', () => {
     expect(pickTopic(topic505 as YtVideo[], q505)).toEqual({ videoId: 'qU9mHegkTc4', kind: 'audio' });
   });

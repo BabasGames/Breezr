@@ -13,8 +13,12 @@ export type Pick = { videoId: string; kind: 'clip' | 'audio'; ratio?: number };
 const CLIP_TOLERANCE_SEC = 2;
 const AUDIO_TOLERANCE_SEC = 3;
 const AUTO_GENERATED = 'Provided to YouTube by';
-// Another recording than the track, unless the Deezer title says the same.
-const VARIANTS = ['live', 'remix', 'acoustic', 'instrumental', 'karaoke', 'sped up', 'slowed', 'cover', 'lyrics', 'lyric'];
+// Words that make another recording of the song: a video naming one the Deezer title lacks is not the track.
+// "version" covers "Orchestral Version", "Piano Version"…; a Deezer title such as "(Taylor's Version)" still matches.
+const VARIANTS = [
+  'live', 'remix', 'acoustic', 'instrumental', 'karaoke', 'sped up', 'slowed', 'cover', 'lyrics', 'lyric',
+  'version', 'orchestral', 'piano', 'mix', 'edit', 'demo', 'stripped', 'unplugged', 'extended', 'reprise', 'nightcore',
+];
 
 export function parseIsoDuration(iso: string): number {
   const m = /^PT(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?$/.exec(iso);
@@ -66,7 +70,8 @@ const hasWord = (text: string, word: string) => ` ${text} `.includes(` ${word} `
 
 /** Same song: the video title contains the bare Deezer title and adds no "live", "remix"… the track lacks. */
 function isSameSong(videoTitle: string, trackTitle: string): boolean {
-  const title = normalizeName(videoTitle);
+  // "Single Version" and "Album Version" name the release, not another recording.
+  const title = normalizeName(videoTitle).replace(/\b(single|album) version\b/g, ' ').replace(/\s+/g, ' ').trim();
   const wanted = normalizeName(trackTitle);
   // Whole words: "505" must not match "1505".
   if (!hasWord(title, normalizeName(bareTitle(trackTitle)))) return false;
