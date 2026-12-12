@@ -1,6 +1,6 @@
 import { defaultSourcePath, type ExternalPalette, type PathEnv, type SourceUpdate } from '../shared/palette';
 import type { ThemeConfig } from '../shared/theme-model';
-import { coverPalette, type Rgb } from '../shared/cover-palette';
+import { coverPalette, type CoverColours } from '../shared/cover-palette';
 import type { SourceHandle } from './theme-source';
 
 // No Electron import: everything platform-specific is injected (and faked in tests).
@@ -44,8 +44,8 @@ export class ThemeState {
   private generation = 0;
   private modalOpen = false;
   private stopped = false;
-  /** Average colour of the playing track's cover; null when nothing is loaded. */
-  private coverRgb: Rgb | null = null;
+  /** Colours of the playing track's cover; null when nothing is loaded. */
+  private coverColours: CoverColours | null = null;
 
   constructor(private readonly deps: ThemeStateDeps) {}
 
@@ -61,8 +61,8 @@ export class ThemeState {
   }
 
   /** The playing cover's colour changed (null: nothing loaded, or unreadable). */
-  setCover(rgb: Rgb | null): void {
-    this.coverRgb = rgb;
+  setCover(colours: CoverColours | null): void {
+    this.coverColours = colours;
     if (this.stopped || !this.saved) return;
     const { theme, palette, cover } = this.displayed();
     void this.deps.apply(theme, palette, cover, true);
@@ -200,9 +200,9 @@ export class ThemeState {
    * colours show instead, so the user sees what they are editing (the cover comes back when the settings close).
    */
   private coverFor(theme: ThemeConfig): ExternalPalette | null {
-    if (!theme.cover.enabled || !this.coverRgb) return null;
+    if (!theme.cover.enabled || !this.coverColours) return null;
     if (this.draft && this.saved && !sameApartFromCover(this.draft, this.saved)) return null;
-    return coverPalette(this.coverRgb, theme.cover.mode);
+    return coverPalette(this.coverColours.average, theme.cover.mode, this.coverColours.vivid);
   }
 }
 

@@ -1,4 +1,4 @@
-import { averageRgb, type Rgb } from '../shared/cover-palette';
+import { averageRgb, vividRgb, type CoverColours } from '../shared/cover-palette';
 
 // No Electron import here: fetching and decoding are injected (and faked in tests).
 
@@ -24,13 +24,13 @@ export function isCoverUrl(value: string): boolean {
 }
 
 /**
- * Follows the playing track's cover and reports its average colour once per change: null when nothing is loaded
+ * Follows the playing track's cover and reports its colours once per change: null when nothing is loaded
  * or the cover cannot be read. Colours are cached by URL, so going back to a track costs no download; an answer
  * for a cover that is no longer playing is dropped.
  */
 export function createCoverTracker(deps: {
   fetchBitmap(url: string): Promise<Uint8Array>;
-  onColour(rgb: Rgb | null): void;
+  onColour(colours: CoverColours | null): void;
   wanted(): boolean;
   cacheSize?: number;
   /** Which URLs may be fetched (default: isCoverUrl); anything else counts as no cover. */
@@ -38,18 +38,19 @@ export function createCoverTracker(deps: {
 }): { track(coverUrl: string | null): void } {
   const cacheSize = deps.cacheSize ?? 50;
   const accept = deps.accept ?? isCoverUrl;
-  const cache = new Map<string, Rgb>();
+  const cache = new Map<string, CoverColours>();
   let current: string | null = null;
-  let reported: Rgb | null | undefined;
+  let reported: string | undefined;
 
-  const report = (rgb: Rgb | null) => {
-    if (reported !== undefined && (reported === rgb || (reported && rgb && reported.every((v, i) => v === rgb[i])))) return;
-    reported = rgb;
-    deps.onColour(rgb);
+  const report = (colours: CoverColours | null) => {
+    const key = JSON.stringify(colours);
+    if (key === reported) return;
+    reported = key;
+    deps.onColour(colours);
   };
-  const remember = (url: string, rgb: Rgb) => {
+  const remember = (url: string, colours: CoverColours) => {
     cache.delete(url);
-    cache.set(url, rgb);
+    cache.set(url, colours);
     if (cache.size > cacheSize) cache.delete(cache.keys().next().value!);
   };
 
@@ -65,9 +66,10 @@ export function createCoverTracker(deps: {
         return report(known);
       }
       deps.fetchBitmap(url).then((bitmap) => {
-        const rgb = averageRgb(bitmap);
-        if (rgb) remember(url, rgb);
-        if (current === url) report(rgb);
+        const average = averageRgb(bitmap);
+        const colours = average ? { average, vivid: vividRgb(bitmap) } : null;
+        if (colours) remember(url, colours);
+        if (current === url) report(colours);
       }, () => {
         if (current === url) report(null);
       });

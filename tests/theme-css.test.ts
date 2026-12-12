@@ -63,13 +63,13 @@ describe('pageCss', () => {
     expect(pageCss({ theme: withCover('lyrics'), palette: null, cover: null })).not.toContain('--breezr-fade-lyrics');
   });
 
-  test('a grey cover keeps the source\'s accent, not the manual one behind it', () => {
+  test('a grey cover\'s accent comes from the cover, not the source nor the manual colour', () => {
     const t = withCover('everywhere', { source: 'caelestia', colors: { accent: '#15e549', background: '#072207', text: '#fdfcfe' } });
     const source = { colors: { accent: '#00e5a0', background: '#190427', text: '#f5ddff' } };
-    const grey = coverPalette([110, 100, 104], 'cover-dark');
-    expect(grey.colors.accent).toBeUndefined();
+    const grey = coverPalette([110, 100, 104], 'cover-dark', null);
     const css = pageCss({ theme: t, palette: source, cover: grey });
-    expect(css).toContain('#00e5a0');
+    expect(css).toContain(grey.colors.accent!);
+    expect(css).not.toContain('#00e5a0');
     expect(css).not.toContain('#15e549');
   });
 

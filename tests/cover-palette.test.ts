@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test';
 import { contrastRatio, parseHex, rgbToHsl } from '../src/shared/color';
-import { averageRgb, coverPalette, type Rgb } from '../src/shared/cover-palette';
+import { averageRgb, coverPalette, vividRgb, type Rgb } from '../src/shared/cover-palette';
 import { CONTRAST_ACCENT_MIN, CONTRAST_TEXT_MIN } from '../src/shared/theme-model';
 
 const hslOf = (hex: string) => rgbToHsl(parseHex(hex)!);
@@ -51,9 +51,52 @@ describe('coverPalette', () => {
     expect(hslOf(p.colors.accent!).s).toBeGreaterThanOrEqual(0.6);
   });
 
-  test('grey cover gives no accent', () => {
-    expect(coverPalette([128, 128, 130], 'cover').colors.accent).toBeUndefined();
-    expect(coverPalette([10, 10, 10], 'cover-dark').colors.accent).toBeUndefined();
+  test('the accent comes from the most vivid colour, not the average', () => {
+    // "simp": a pink-grey cover with a neon pink word.
+    const p = coverPalette([120, 100, 104], 'cover-dark', [255, 80, 220]);
+    const vividHue = rgbToHsl({ r: 255, g: 80, b: 220 }).h;
+    expect(Math.abs(hslOf(p.colors.accent!).h - vividHue)).toBeLessThan(5);
+    expect(contrastRatio(p.colors.accent!, p.colors.background!)).toBeGreaterThanOrEqual(CONTRAST_ACCENT_MIN);
+  });
+
+  test('a black-and-white cover still gets its own, neutral accent', () => {
+    for (const mode of ['cover', 'cover-dark'] as const) {
+      for (const rgb of [[128, 128, 130], [10, 10, 10], [235, 235, 235]] as Rgb[]) {
+        const p = coverPalette(rgb, mode, null);
+        expect(p.colors.accent).toBeDefined();
+        expect(hslOf(p.colors.accent!).s).toBeLessThan(0.3);
+        expect(contrastRatio(p.colors.accent!, p.colors.background!)).toBeGreaterThanOrEqual(CONTRAST_ACCENT_MIN);
+      }
+    }
+  });
+});
+
+describe('vividRgb', () => {
+  /** A BGRA bitmap from RGB pixels. */
+  const bitmap = (pixels: Rgb[]) => new Uint8Array(pixels.flatMap(([r, g, b]) => [b, g, r, 255]));
+
+  test('finds a small neon word on a grey cover', () => {
+    const pixels: Rgb[] = [...Array(90).fill([120, 100, 104]), ...Array(10).fill([250, 90, 220])];
+    const vivid = vividRgb(bitmap(pixels))!;
+    expect(Math.abs(rgbToHsl({ r: vivid[0], g: vivid[1], b: vivid[2] }).h - rgbToHsl({ r: 250, g: 90, b: 220 }).h)).toBeLessThan(5);
+  });
+
+  test('the colour covering more of the cover wins over a single bright pixel', () => {
+    const pixels: Rgb[] = [...Array(60).fill([30, 60, 200]), ...Array(2).fill([255, 0, 0]), ...Array(38).fill([20, 20, 20])];
+    const [r, g, b] = vividRgb(bitmap(pixels))!;
+    expect(b).toBeGreaterThan(r);
+    expect(b).toBeGreaterThan(g);
+  });
+
+  test('a pale glow on a grey cover still counts (the real "simp" cover)', () => {
+    const pixels: Rgb[] = [...Array(95).fill([110, 97, 103]), ...Array(5).fill([249, 208, 252])];
+    const vivid = vividRgb(bitmap(pixels));
+    expect(vivid).not.toBeNull();
+    expect(rgbToHsl({ r: vivid![0], g: vivid![1], b: vivid![2] }).h).toBeGreaterThan(270);
+  });
+
+  test('no colourful pixel: null', () => {
+    expect(vividRgb(bitmap([...Array(50).fill([128, 128, 128]), ...Array(50).fill([0, 0, 0]), [255, 255, 255]]))).toBeNull();
   });
 });
 

@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test';
 import { createCoverTracker, isCoverUrl, thumbnailUrl } from '../src/main/cover-colour';
-import type { Rgb } from '../src/shared/cover-palette';
+import type { CoverColours, Rgb } from '../src/shared/cover-palette';
 
 /** A 1-pixel BGRA bitmap of the given colour. */
 const pixel = ([r, g, b]: Rgb) => new Uint8Array([b, g, r, 255]);
@@ -8,6 +8,7 @@ const COLOURS: Record<string, Rgb> = { a: [200, 0, 0], b: [0, 200, 0], c: [0, 0,
 
 function setup(opts: { wanted?: () => boolean; cacheSize?: number; manual?: boolean } = {}) {
   const fetched: string[] = [];
+  const colours: (CoverColours | null)[] = [];
   const reported: (Rgb | null)[] = [];
   const pending = new Map<string, { resolve: (v: Uint8Array) => void; reject: (e: unknown) => void }>();
   const tracker = createCoverTracker({
@@ -17,14 +18,14 @@ function setup(opts: { wanted?: () => boolean; cacheSize?: number; manual?: bool
       if (url === 'broken') return Promise.reject(new Error('404'));
       return Promise.resolve(pixel(COLOURS[url]));
     },
-    onColour: (rgb) => reported.push(rgb),
+    onColour: (c) => { colours.push(c); reported.push(c?.average ?? null); },
     wanted: opts.wanted ?? (() => true),
     cacheSize: opts.cacheSize,
     // Short fake URLs stand for Deezer covers here; isCoverUrl itself is tested below.
     accept: (url) => !url.startsWith('https://evil'),
   });
   const settle = () => new Promise((r) => setTimeout(r, 0));
-  return { tracker, fetched, reported, pending, settle };
+  return { tracker, fetched, reported, colours, pending, settle };
 }
 
 describe('cover tracker', () => {
@@ -57,6 +58,13 @@ describe('cover tracker', () => {
     pending.get('a')!.resolve(pixel(COLOURS.a));
     await settle();
     expect(reported).toEqual([COLOURS.b]);
+  });
+
+  test('the vivid colour comes with the average', async () => {
+    const { tracker, colours, settle } = setup();
+    tracker.track('a');
+    await settle();
+    expect(colours).toEqual([{ average: COLOURS.a, vivid: COLOURS.a }]);
   });
 
   test('a failed fetch reports null', async () => {

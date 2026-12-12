@@ -60,12 +60,13 @@ async function fetchCoverBitmap(url: string): Promise<Uint8Array> {
   if (body.length > COVER_MAX_BYTES) throw new Error('cover too large');
   const image = nativeImage.createFromBuffer(body);
   if (image.isEmpty()) throw new Error('unreadable cover');
-  return new Uint8Array(image.resize({ width: 16, height: 16 }).toBitmap());
+  // The full 64 px thumbnail: small bright details (a glowing word) survive for the accent.
+  return new Uint8Array(image.toBitmap());
 }
 const coverTracker = createCoverTracker({
   fetchBitmap: fetchCoverBitmap,
   wanted: () => Boolean(themeState?.coverWanted()),
-  onColour: (rgb) => themeState?.setCover(rgb),
+  onColour: (colours) => themeState?.setCover(colours),
 });
 let isQuitting = false;
 // Incremented on every page load so a watch started for an earlier page stops polling.

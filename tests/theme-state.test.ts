@@ -221,7 +221,7 @@ describe('ThemeState', () => {
 });
 
 describe('ThemeState cover layer', () => {
-  const RED: [number, number, number] = [200, 30, 30];
+  const RED = { average: [200, 30, 30] as [number, number, number], vivid: null };
   const coverOn = (patch: Partial<ThemeConfig> = {}) =>
     theme({ source: 'caelestia', cover: { enabled: true, mode: 'cover', scope: 'everywhere' }, ...patch });
 
