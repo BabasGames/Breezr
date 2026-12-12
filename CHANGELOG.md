@@ -1,5 +1,19 @@
 # Changelog
 
+## 2.3.2
+
+- Discord: one "Listen with me" button for the live link. "Play on Deezer" is gone, since the title, artist and
+  cover already open the track on Deezer.
+- Live page: no more cut between tracks. Breezr sends the next track ahead, so its lyrics and music are ready.
+- Live page: on a track change, the old cover is pushed off the screen, the new one slides in and the colours blend.
+- Live page: the video keeps its own shape instead of always 16:9, and the cover opens into it once it plays.
+- Live page: YouTube captions are off, so the lyrics no longer show twice.
+- Live page: a link to the track on Deezer.
+- Live page: the music needs fewer YouTube searches, and viewers see when the day's limit is reached and when the
+  music comes back.
+- Settings: under the live link, how many new tracks can still get music today.
+- Live link: Breezr no longer asks for the viewer count in a tight loop when the server answers too fast.
+
 ## 2.3.1
 
 - Less memory: while Breezr is in the background, it gives back the memory Deezer no longer uses (about 300 MB
