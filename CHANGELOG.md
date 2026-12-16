@@ -1,5 +1,13 @@
 # Changelog
 
+## 2.4.1
+
+- Lyrics view: the viewer count shows again when you go straight from the queue to the lyrics, and the share button
+  is back in its place and colour.
+- Lyrics view: the share button and the viewer count are there as soon as the lyrics open, instead of up to a second
+  later.
+- Queue: the lyrics share button no longer shows there.
+
 ## 2.4.0
 
 - Cover colours (opt-in, Settings → Appearance): while a track is loaded, Breezr takes its colours from the cover,
