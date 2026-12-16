@@ -8,6 +8,11 @@
 - Lyrics view: an option hides the buttons while the mouse is still (Settings → Lyrics), and you pick which ones.
 - Live link: an icon next to the viewer count tells you when your page has no YouTube music for the track playing
   (none found, or the day's limit reached).
+- Live page: a volume slider when you hover the mute button.
+- Live page: the music is found for more tracks, and an orchestral, piano or demo version no longer plays instead of
+  the real one.
+- The page no longer shifts when the lyrics or the queue open and close, and the player bar's right-hand icons line up
+  with the window's edge.
 - Settings in five tabs: Appearance, Lyrics, Sharing, General, About.
 
 ## 2.3.2
