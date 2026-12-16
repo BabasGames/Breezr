@@ -16,9 +16,13 @@ const BUTTON_STYLE = [
 ].join(';');
 const FALLBACK_STYLE = 'position:absolute;inset-block-start:44px;inset-inline-end:88px;z-index:3';
 
-/** The group holding Deezer's own header buttons (the "report a problem" one), right of the close button. */
-function headerButtonGroup(view: Element): Element | null {
-  for (const el of view.querySelectorAll('*')) {
+/**
+ * The group holding Deezer's own header buttons (the "report a problem" one), right of the close button. `quick`
+ * only looks where the header is today: the full search reads the style of every element in the view.
+ */
+function headerButtonGroup(view: Element, quick: boolean): Element | null {
+  const usual = view.querySelector(':scope > [data-theme] > *');
+  for (const el of quick ? (usual ? [usual] : []) : view.querySelectorAll('*')) {
     if (getComputedStyle(el).gridArea.split(' / ')[0] !== 'header') continue;
     const row = el.firstElementChild;
     return row && row.childElementCount >= 2 ? row.lastElementChild : null;
@@ -84,7 +88,8 @@ export function startLyricsShareButton(
   labels: { share: string; copied: string },
   viewers?: ViewersSource,
 ) {
-  const ensure = () => {
+  /** `drawing`: called as Deezer changes the page, many times a second; otherwise the thorough check. */
+  const ensure = (drawing: boolean) => {
     const view = document.querySelector('.player-lyrics-full');
     if (!view) return;
     const existing = view.querySelector('.breezr-lyrics-share');
@@ -94,13 +99,13 @@ export function startLyricsShareButton(
       // Deezer redraws this header (coming from the queue page, for one) and can drop our badge while keeping
       // the button: put the badge back, in front of the button as at first.
       if (viewers && !group.querySelector('.breezr-lyrics-viewers')) group.insertBefore(viewerBadge(viewers), existing);
-      mirrorColor(group);
+      if (!drawing) mirrorColor(group);
       return;
     }
-    // Looking for the header reads the style of every element: not worth it on the queue, which has none.
+    // The queue has no header to look for.
     const queue = Boolean(view.querySelector('.player-queuelist'));
-    const group = queue ? null : headerButtonGroup(view);
-    const plan = sharePlan({ now: existing ? 'loose' : 'none', queue, header: Boolean(group) });
+    const group = queue ? null : headerButtonGroup(view, drawing);
+    const plan = sharePlan({ now: existing ? 'loose' : 'none', queue, header: Boolean(group), drawing });
     if (plan === 'keep') return;
     existing?.remove();
     if (plan === 'remove') return;
@@ -128,8 +133,18 @@ export function startLyricsShareButton(
       view.append(button);
     }
   };
-  ensure();
-  setInterval(ensure, 1000);
+  ensure(false);
+  setInterval(() => ensure(false), 1000);
+  // The button is there from the first frame of the opening slide, not up to a second later.
+  let scheduled = false;
+  new MutationObserver(() => {
+    if (scheduled) return;
+    scheduled = true;
+    requestAnimationFrame(() => {
+      scheduled = false;
+      ensure(true);
+    });
+  }).observe(document.body, { childList: true, subtree: true });
 }
 
 /**

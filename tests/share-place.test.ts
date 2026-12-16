@@ -20,6 +20,11 @@ describe('sharePlan', () => {
     expect(sharePlan({ now: 'loose', queue: false, header: false })).toBe('keep');
   });
 
+  test('while Deezer is still drawing the view, waits for the header instead of using the fallback', () => {
+    expect(sharePlan({ now: 'none', queue: false, header: false, drawing: true })).toBe('keep');
+    expect(sharePlan({ now: 'none', queue: false, header: true, drawing: true })).toBe('header');
+  });
+
   test('leaves a button already in the header alone', () => {
     expect(sharePlan({ now: 'header', queue: false, header: true })).toBe('keep');
   });
