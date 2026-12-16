@@ -1,3 +1,5 @@
+import { sharePlan } from '../../shared/share-place';
+
 // Same rule as the top-bar buttons: Deezer renders with React, so we only ADD an element to its lyrics view,
 // never replace or remove one of its nodes.
 
@@ -86,15 +88,22 @@ export function startLyricsShareButton(
     const view = document.querySelector('.player-lyrics-full');
     if (!view) return;
     const existing = view.querySelector('.breezr-lyrics-share');
-    if (existing) {
-      const group = existing.parentElement;
-      if (!group || group === view) return;
+    const placed = existing?.parentElement;
+    if (existing && placed && placed !== view) {
+      const group = placed;
       // Deezer redraws this header (coming from the queue page, for one) and can drop our badge while keeping
       // the button: put the badge back, in front of the button as at first.
       if (viewers && !group.querySelector('.breezr-lyrics-viewers')) group.insertBefore(viewerBadge(viewers), existing);
       mirrorColor(group);
       return;
     }
+    // Looking for the header reads the style of every element: not worth it on the queue, which has none.
+    const queue = Boolean(view.querySelector('.player-queuelist'));
+    const group = queue ? null : headerButtonGroup(view);
+    const plan = sharePlan({ now: existing ? 'loose' : 'none', queue, header: Boolean(group) });
+    if (plan === 'keep') return;
+    existing?.remove();
+    if (plan === 'remove') return;
     const button = document.createElement('button');
     button.type = 'button';
     button.className = 'breezr-lyrics-share';
@@ -109,7 +118,6 @@ export function startLyricsShareButton(
     button.addEventListener('click', () => {
       share().then(() => toast(labels.copied)).catch(() => undefined);
     });
-    const group = headerButtonGroup(view);
     if (group) {
       group.prepend(button);
       if (viewers) group.prepend(viewerBadge(viewers));
