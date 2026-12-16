@@ -46,7 +46,7 @@ describe('swapWithFade', () => {
     const run = async (js: string) => { scripts.push(js); return false; };
     await swapWithFade(run, async () => undefined, { lyricsOnly: true });
     await swapWithFade(run, async () => undefined);
-    expect(scripts[0]).toContain('.hold(true)');
-    expect(scripts[1]).toContain('.hold(false)');
+    expect(scripts[0]).toContain('.hold("lyrics")');
+    expect(scripts[1]).toContain('.hold("page")');
   });
 });

@@ -6,7 +6,7 @@ export async function swapWithFade(
   run: (js: string) => Promise<unknown>, swap: () => Promise<void>, opts: { lyricsOnly?: boolean } = {},
 ): Promise<void> {
   // False when the page has no fade to do (or no bundle yet): the colours then change at once.
-  const started = await run(`window.__breezrFade?.hold(${opts.lyricsOnly === true}) ?? false`).then((v) => v === true, () => false);
+  const started = await run(`window.__breezrFade?.hold("${opts.lyricsOnly ? 'lyrics' : 'page'}") ?? false`).then((v) => v === true, () => false);
   try {
     await swap();
   } finally {

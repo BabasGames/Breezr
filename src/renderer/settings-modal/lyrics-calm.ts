@@ -1,4 +1,5 @@
 import { calmStyle, createCalmTimer, holdsFocus } from '../../shared/calm-timer';
+import { createSlideWatch } from '../../shared/slide-watch';
 import { LYRICS_OPEN_CLASS } from '../../shared/theme-css';
 import type { CalmButton } from '../../shared/config-schema';
 import type { ColourFade } from './colour-fade';
@@ -9,6 +10,8 @@ import type { ColourFade } from './colour-fade';
 export interface CalmSettings { calm: boolean; hide: Record<CalmButton, boolean> }
 
 const CALM_DELAY_MS = 2500;
+// Deezer's own slide: the colours arrive with the view, or leave with it.
+const SLIDE_MS = 400;
 const ATTR = 'data-breezr-calm';
 
 /**
@@ -108,18 +111,33 @@ export function startLyricsPage(settings: () => CalmSettings, fade: ColourFade) 
     found.addEventListener('focusout', () => timer.focusInHeader(false));
   }
 
+  function setOpen(open: boolean) {
+    const root = document.documentElement;
+    if (root.classList.contains(LYRICS_OPEN_CLASS) === open) return;
+    const held = fadeOnToggle() && fade.hold('player');
+    root.classList.toggle(LYRICS_OPEN_CLASS, open);
+    if (held) fade.play(SLIDE_MS);
+  }
+
+  // The view leaves the page only after its closing slide: waiting for that, the colours came back late.
+  let onSlide = () => undefined as void;
+  const slide = new MutationObserver(() => onSlide());
+  function watchSlide(found: HTMLElement) {
+    const watch = createSlideWatch((direction) => setOpen(direction === 'up'));
+    onSlide = () => watch.moved(found.style.transform);
+    onSlide();
+    slide.observe(found, { attributes: true, attributeFilter: ['style'] });
+  }
+
   function check() {
     scheduled = false;
     const found = document.querySelector('.player-lyrics-full');
     if (found !== view) {
-      const opened = Boolean(found) !== Boolean(view);
       view = found;
-      if (opened) {
-        const held = fadeOnToggle() && fade.hold(false);
-        document.documentElement.classList.toggle(LYRICS_OPEN_CLASS, Boolean(found));
-        if (held) fade.play();
-      }
+      setOpen(Boolean(found));
+      slide.disconnect();
       if (found) {
+        watchSlide(found as HTMLElement);
         hook(found);
         timer.opened();
       } else {

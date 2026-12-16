@@ -31,11 +31,13 @@ describe('pageCss', () => {
     expect(valueIn(css, ':root:not([data-theme])', BG)).toBe(red.colors.background);
   });
 
-  test('lyrics scope: source stays, cover under breezr-lyrics-open', () => {
+  test('lyrics scope: only the player bar leaves the source, while the lyrics view is open', () => {
     const t = withCover('lyrics', { colors: { accent: '#ff0000', background: '#101010', text: '#eeeeee' } });
     const css = pageCss({ theme: t, palette: null, cover: red });
     expect(valueIn(css, ':root:not([data-theme])', BG)).toBe('#101010');
-    expect(valueIn(css, ':root.breezr-lyrics-open:not([data-theme])', BG)).toBe(red.colors.background);
+    expect(valueIn(css, ':root.breezr-lyrics-open [data-testid="miniplayer_container"]', BG)).toBe(red.colors.background);
+    // Recolouring the whole page froze it for 0.3 s, right when the view starts to slide away.
+    expect(css).not.toContain(':root.breezr-lyrics-open:not');
   });
 
   test('theme off + cover: CSS only while a cover is known', () => {
@@ -66,9 +68,17 @@ describe('pageCss', () => {
     expect(css).not.toContain('#15e549');
   });
 
+  test('on a dark cover too, the lyrics area takes the cover\'s colours over the source\'s', () => {
+    // Deezer marks the view data-theme="dark", as the page: the source's rule for nested dark parts matches it.
+    const css = pageCss({ theme: withCover('lyrics'), palette: null, cover: red });
+    const rank = (selector: string) => (selector.match(/[.[]|:root/g) ?? []).length;
+    const area = [...css.matchAll(/^(.*player-lyrics-full \[data-theme\].*) \{\n  --/gm)][0][1].split(', ').find((s) => s.endsWith('[data-theme]'))!;
+    expect(rank(area)).toBeGreaterThan(rank(':root[data-theme="dark"] [data-theme="dark"]'));
+  });
+
   test('cover mode forces the lyrics area colours', () => {
     const css = pageCss({ theme: withCover('everywhere'), palette: null, cover: red });
-    expect(valueIn(css, '.player-lyrics-full [data-theme]', BG)).toBe(red.colors.background);
+    expect(valueIn(css, ':root .player-lyrics-full.player-lyrics-full [data-theme]', BG)).toBe(red.colors.background);
     expect(css).toMatch(/\.player-lyrics-full\.player-lyrics-full > \[data-theme\] \{\s*background-color: var\(--tempo-colors-background-neutral-primary-default\);/);
   });
 });

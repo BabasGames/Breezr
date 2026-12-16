@@ -1,4 +1,4 @@
-import { LYRICS_OPEN_CLASS } from '../../shared/theme-css';
+import { LYRICS_OPEN_CLASS, PLAYER_BAR } from '../../shared/theme-css';
 
 // Cover mode changes the whole page's colours on every track. Animating the colour variables (or a CSS transition
 // on everything) made Chromium recalculate all of Deezer's styles on every frame. So the variables change at once,
@@ -40,22 +40,30 @@ function lookOf(el: Element, text: boolean): Look {
   return { background: style.backgroundColor === CLEAR ? null : style.backgroundColor, text: text ? style.color : null };
 }
 
+/** What changes colour: the whole page, the lyrics view and the player bar, or the bar alone (the view opens, closes). */
+export type FadeScope = 'page' | 'lyrics' | 'player';
+const SCOPES: Record<FadeScope, string> = {
+  page: 'html, body, body *',
+  lyrics: `.player-lyrics-full *, ${PLAYER_BAR}, ${PLAYER_BAR} *`,
+  player: `${PLAYER_BAR}, ${PLAYER_BAR} *`,
+};
+
 export interface ColourFade {
   /** Keeps the current colours on screen whatever the style sheets do; false when there is nothing to fade. */
-  hold(lyricsOnly: boolean): boolean;
-  /** Lets the held colours fade to the new ones. */
-  play(): void;
+  hold(scope: FadeScope): boolean;
+  /** Lets the held colours fade to the new ones, in `ms` (default: a track change's fade). */
+  play(ms?: number): void;
 }
 
 export function createColourFade(): ColourFade {
   let held: { el: Element; text: boolean; before: Look; animation: Animation }[] = [];
   let running: Animation[] = [];
   return {
-    hold(lyricsOnly) {
+    hold(scope) {
       if (document.hidden || matchMedia('(prefers-reduced-motion: reduce)').matches) return false;
-      // "Lyrics only" with the lyrics view closed: no colour on screen changes.
-      if (lyricsOnly && !document.documentElement.classList.contains(LYRICS_OPEN_CLASS)) return false;
-      const looks = [...document.querySelectorAll('html, body, body *')].filter(onScreen).map((el) => {
+      // Cover colours in the lyrics view only, and it is closed: no colour on screen changes.
+      if (scope === 'lyrics' && !document.documentElement.classList.contains(LYRICS_OPEN_CLASS)) return false;
+      const looks = [...document.querySelectorAll(SCOPES[scope])].filter(onScreen).map((el) => {
         const text = Boolean(hasText(el));
         return { el, text, before: lookOf(el, text) };
       }).filter(({ before }) => before.background || before.text);
@@ -71,12 +79,12 @@ export function createColourFade(): ColourFade {
       });
       return true;
     },
-    play() {
+    play(ms = FADE_MS) {
       for (const { animation } of held) animation.cancel();
       // All the reads, then all the animations: mixing them would recalculate the page for each element.
       const fades = held.filter(({ el }) => el.isConnected).map(({ el, text, before }) => ({ el, frames: fadeFrames(before, lookOf(el, text)) }));
       held = [];
-      running = fades.flatMap(({ el, frames }) => (frames ? [el.animate(frames, { duration: FADE_MS, easing: 'ease' })] : []));
+      running = fades.flatMap(({ el, frames }) => (frames ? [el.animate(frames, { duration: ms, easing: 'ease' })] : []));
     },
   };
 }
