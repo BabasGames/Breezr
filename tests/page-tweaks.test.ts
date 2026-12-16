@@ -27,6 +27,17 @@ describe('full-screen player', () => {
     }
   });
 
+  test('keeps the scrollbar\'s room, so nothing moves when it goes or comes back', () => {
+    const css = pageTweaksCss({ animateSidebar: false });
+    const rule = /([^}]*)\{ border-right: 6px solid transparent; \}/.exec(css);
+    const selectors = rule![1].split(',').map((s) => s.trim());
+    // Only while the scrollbar is hidden: the room would otherwise be counted twice.
+    for (const s of selectors) expect(s.startsWith('body.has-scrollbar-disabled')).toBe(true);
+    for (const part of ['miniplayer_container', '.player-lyrics-full:not(.player-full) > [data-theme]', '.player-lyrics-full.player-full']) {
+      expect(selectors.some((s) => s.includes(part))).toBe(true);
+    }
+  });
+
   test('leaves the normal page scrollbar alone', () => {
     expect(pageTweaksCss({ animateSidebar: true })).not.toMatch(/(^|[\s,}])(body|html)?::-webkit-scrollbar/m);
   });
