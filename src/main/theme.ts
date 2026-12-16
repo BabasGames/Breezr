@@ -12,8 +12,8 @@ let documentGeneration = 0;
 let queue: Promise<void> = Promise.resolve();
 
 /**
- * Shows `theme` (+ the external palette, + the playing cover's palette in cover mode) in the page. Calls are serialized so fast previews never leave a
- * stale sheet behind; identical CSS is not re-injected.
+ * Shows `theme` (+ the external palette, + the playing cover's palette in cover mode) in the page. Calls are
+ * serialized so fast previews never leave a stale sheet behind; identical CSS is not re-injected.
  */
 export function applyTheme(
   wc: WebContents, theme: ThemeConfig, palette: ExternalPalette | null, cover: ExternalPalette | null, fade = false,
@@ -40,12 +40,13 @@ export function applyTheme(
       if (oldKey) await wc.removeInsertedCSS(oldKey).catch(() => undefined);
     };
 
-    // A new cover: a cross-fade from the old colours (not on the very first sheet, nothing to fade from). Settings
-    // previews switch at once: a fade there would swallow the clicks made during it.
+    // A new cover: a fade from the old colours (not on the very first sheet, nothing to fade from). Settings
+    // previews switch at once, so each change shows right away.
     if (fade && theme.cover.enabled && insertedCss) {
       await swapWithFade((js) => wc.executeJavaScript(js, true), mutate, { lyricsOnly: theme.cover.scope === 'lyrics' });
+    } else {
+      await mutate();
     }
-    else await mutate();
   }).catch((e) => log('Theme', 'Could not apply the theme:', String(e)));
   return queue;
 }

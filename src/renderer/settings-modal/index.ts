@@ -4,6 +4,12 @@ import { createTranslator } from '../../shared/i18n';
 import { startTopbarButtons } from './topbar-buttons';
 import { startLyricsShareButton } from './lyrics-share';
 import { startLyricsPage, type CalmSettings } from './lyrics-calm';
+import { createColourFade, type ColourFade } from './colour-fade';
+
+declare global {
+  // Called by the main process around a style sheet change (src/main/theme-fade.ts).
+  interface Window { __breezrFade?: ColourFade }
+}
 
 (() => {
   // The bundle is injected on every dom-ready; a reload starts from a fresh document, an SPA navigation does not.
@@ -11,6 +17,8 @@ import { startLyricsPage, type CalmSettings } from './lyrics-calm';
   const host = document.createElement('div');
   host.id = 'breezr-settings-host';
   document.body.append(host);
+  const fade = createColourFade();
+  window.__breezrFade = fade;
   // The calm mode reads the saved settings: from the first snapshot, then from each save.
   let calm: CalmSettings | null = null;
   let lyricsPage: { refresh(): void } | null = null;
@@ -48,7 +56,7 @@ import { startLyricsPage, type CalmSettings } from './lyrics-calm';
   void bridge().settings.get().then((snapshot) => {
     const t = createTranslator(snapshot.locale, snapshot.messages, snapshot.fallback);
     calm = { calm: snapshot.config.lyrics_calm, hide: snapshot.config.lyrics_calm_hide };
-    lyricsPage = startLyricsPage(() => calm!);
+    lyricsPage = startLyricsPage(() => calm!, fade);
     startTopbarButtons(() => { void modal.open(); }, {
       back: t('nav.back'), forward: t('nav.forward'), settings: t('settings.openButton'),
     });

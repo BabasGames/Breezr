@@ -8,14 +8,9 @@ export const LYRICS_OPEN_CLASS = 'breezr-lyrics-open';
 // normal theme leaves alone on purpose) and a background class of its own. In cover mode that area takes the
 // cover's colours too, so the lyrics, their background and the player bar match.
 const LYRICS_AREA = '.player-lyrics-full [data-theme]';
-const LYRICS_BACKGROUND = `.player-lyrics-full > [data-theme] {
-  background-color: var(--tempo-colors-background-neutral-primary-default) !important;
-}
-`;
-
-/** Length of the cross-fade between two looks in cover mode (see theme-fade.ts). */
-const FADE_CSS = `::view-transition-group(root) {
-  animation-duration: 0.4s;
+// Wins over Deezer's single class by its specificity: !important would also win over the colour fade's animation.
+const LYRICS_BACKGROUND = `.player-lyrics-full.player-lyrics-full > [data-theme] {
+  background-color: var(--tempo-colors-background-neutral-primary-default);
 }
 `;
 
@@ -24,15 +19,15 @@ export function pageCss(input: { theme: ThemeConfig; palette: ExternalPalette | 
   const { theme, palette, cover } = input;
   const base = theme.enabled ? themeToCss(buildThemeVars(theme, palette)) : '';
   if (!theme.cover.enabled) return base;
-  if (!cover) return FADE_CSS + base;
+  if (!cover) return base;
   // Cover mode works with the custom theme off too: it then starts from Breezr's default look.
   const look = theme.enabled ? theme : DEFAULT_THEME;
   const vars = buildThemeVars(look, cover);
   const lyrics = themeToCss(vars, LYRICS_AREA) + LYRICS_BACKGROUND;
   if (theme.cover.scope === 'lyrics') {
-    // Tells the page script to cross-fade when the view opens or closes (the colours change then).
+    // Tells the page script to fade when the view opens or closes (the colours change then).
     const flag = ':root {\n  --breezr-fade-lyrics: 1;\n}\n';
-    return FADE_CSS + flag + base + themeToCss(vars, themeSelectors(LYRICS_OPEN_CLASS)) + lyrics;
+    return flag + base + themeToCss(vars, themeSelectors(LYRICS_OPEN_CLASS)) + lyrics;
   }
-  return FADE_CSS + themeToCss(vars) + lyrics;
+  return themeToCss(vars) + lyrics;
 }

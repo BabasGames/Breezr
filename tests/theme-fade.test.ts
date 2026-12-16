@@ -1,11 +1,11 @@
 import { describe, expect, test } from 'bun:test';
 import { swapWithFade } from '../src/main/theme-fade';
 
-/** A fake page: records the scripts it runs and answers the fade start like Chromium would. */
+/** A fake page: records the scripts it runs and answers the fade start like the page script would. */
 function page(startAnswer: boolean | Error) {
   const log: string[] = [];
   const run = async (js: string) => {
-    if (js.includes('startViewTransition')) {
+    if (js.includes('.hold(')) {
       log.push('start');
       if (startAnswer instanceof Error) throw startAnswer;
       return startAnswer;
@@ -17,7 +17,7 @@ function page(startAnswer: boolean | Error) {
 }
 
 describe('swapWithFade', () => {
-  test('the old page is captured before the swap, the new one after', async () => {
+  test('the old colours are held before the swap, and fade after it', async () => {
     const { log, run } = page(true);
     await swapWithFade(run, async () => { log.push('swap'); });
     expect(log).toEqual(['start', 'swap', 'end']);
@@ -41,13 +41,12 @@ describe('swapWithFade', () => {
     expect(log).toEqual(['start', 'end']);
   });
 
-  test('lyrics-only cover mode fades only while the lyrics view is open', async () => {
+  test('lyrics-only cover mode tells the page, which fades only while the lyrics view is open', async () => {
     const scripts: string[] = [];
-    await swapWithFade(async (js) => { scripts.push(js); return false; }, async () => undefined, { lyricsOnly: true });
-    expect(scripts[0]).toContain("classList.contains('breezr-lyrics-open')");
-    scripts.length = 0;
-    await swapWithFade(async (js) => { scripts.push(js); return false; }, async () => undefined);
-    expect(scripts[0]).not.toContain('breezr-lyrics-open');
+    const run = async (js: string) => { scripts.push(js); return false; };
+    await swapWithFade(run, async () => undefined, { lyricsOnly: true });
+    await swapWithFade(run, async () => undefined);
+    expect(scripts[0]).toContain('.hold(true)');
+    expect(scripts[1]).toContain('.hold(false)');
   });
 });
-

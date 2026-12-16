@@ -44,17 +44,10 @@ describe('pageCss', () => {
     expect(valueIn(pageCss({ theme: t, palette: null, cover: red }), ':root:not([data-theme])', BG)).toBe(red.colors.background);
   });
 
-  test('cover mode sets the length of the cross-fade, without animating the variables', () => {
-    const css = pageCss({ theme: withCover('everywhere'), palette: null, cover: null });
-    expect(css).toContain('::view-transition-group(root)');
-    expect(css).toContain('animation-duration: 0.4s');
-    // Animating ~60 variables recalculates the whole page every frame (measured: 4-5 frames of 170 ms).
+  test('no colour variable is animated: that recalculates the whole page on every frame', () => {
+    const css = pageCss({ theme: withCover('everywhere'), palette: null, cover: red });
     expect(css).not.toContain('@property');
-    expect(css).not.toContain('transition:');
-  });
-
-  test('no cross-fade rule when cover mode is off', () => {
-    expect(pageCss({ theme: theme(), palette: null, cover: red })).not.toContain('view-transition');
+    expect(css).not.toContain('transition');
   });
 
   test('lyrics scope flags the page so opening the view cross-fades', () => {
@@ -76,6 +69,6 @@ describe('pageCss', () => {
   test('cover mode forces the lyrics area colours', () => {
     const css = pageCss({ theme: withCover('everywhere'), palette: null, cover: red });
     expect(valueIn(css, '.player-lyrics-full [data-theme]', BG)).toBe(red.colors.background);
-    expect(css).toMatch(/\.player-lyrics-full > \[data-theme\] \{\s*background-color: var\(--tempo-colors-background-neutral-primary-default\) !important;/);
+    expect(css).toMatch(/\.player-lyrics-full\.player-lyrics-full > \[data-theme\] \{\s*background-color: var\(--tempo-colors-background-neutral-primary-default\);/);
   });
 });

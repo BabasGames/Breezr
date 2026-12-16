@@ -1,6 +1,7 @@
 import { calmStyle, createCalmTimer, holdsFocus } from '../../shared/calm-timer';
 import { LYRICS_OPEN_CLASS } from '../../shared/theme-css';
 import type { CalmButton } from '../../shared/config-schema';
+import type { ColourFade } from './colour-fade';
 
 // Same rule as the other page scripts: Deezer renders with React, so nothing of Deezer's is removed or replaced.
 // Its buttons only get an attribute of ours and inline opacity, and come back as they were.
@@ -40,17 +41,16 @@ function findButtons(view: Element): { header: Element | null; buttons: [CalmBut
   return { header, buttons: found };
 }
 
-/** Recolouring in "lyrics only" cover mode cross-fades like a track change (the theme sets this flag). */
+/** Recolouring in "lyrics only" cover mode fades like a track change (the theme sets this flag). */
 function fadeOnToggle(): boolean {
-  return getComputedStyle(document.documentElement).getPropertyValue('--breezr-fade-lyrics').trim() === '1'
-    && typeof document.startViewTransition === 'function' && !matchMedia('(prefers-reduced-motion: reduce)').matches;
+  return getComputedStyle(document.documentElement).getPropertyValue('--breezr-fade-lyrics').trim() === '1';
 }
 
 /**
  * Marks <html> while the lyrics view is open (cover colours "lyrics only"), and runs the calm mode: the ticked
  * buttons fade out after a few still seconds and come back on any mouse move.
  */
-export function startLyricsPage(settings: () => CalmSettings) {
+export function startLyricsPage(settings: () => CalmSettings, fade: ColourFade) {
   let view: Element | null = null;
   let calm = false;
   let scheduled = false;
@@ -115,9 +115,9 @@ export function startLyricsPage(settings: () => CalmSettings) {
       const opened = Boolean(found) !== Boolean(view);
       view = found;
       if (opened) {
-        const toggle = () => document.documentElement.classList.toggle(LYRICS_OPEN_CLASS, Boolean(found));
-        if (fadeOnToggle()) document.startViewTransition(toggle).finished.catch(() => undefined);
-        else toggle();
+        const held = fadeOnToggle() && fade.hold(false);
+        document.documentElement.classList.toggle(LYRICS_OPEN_CLASS, Boolean(found));
+        if (held) fade.play();
       }
       if (found) {
         hook(found);
