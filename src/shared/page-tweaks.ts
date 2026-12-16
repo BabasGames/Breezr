@@ -10,19 +10,20 @@ const SIDEBAR_ANIMATION_CSS = `@property --layout-sidebar-width { syntax: '<leng
 
 // With the full-screen player or lyrics open, Deezer freezes the page behind (body.has-scrollbar-disabled) but keeps
 // its scrollbar on purpose, which leaves an empty strip along the right edge of the overlay.
-// Its 6px are kept as a transparent border (a background goes under it, content does not): without them everything
-// on screen moved aside when it went and came back, and Deezer laid out its whole hidden page again, twice.
-const FROZEN = 'body.has-scrollbar-disabled';
-const FROZEN_PAGE_SCROLLBAR_CSS = `${FROZEN}::-webkit-scrollbar { display: none; }
-${[
-  FROZEN,
-  `${FROZEN} #page_topbar`,
-  `${FROZEN} [data-testid="miniplayer_container"] > div:not(.player-lyrics-full)`,
-  // On whichever box paints the background: the lyrics' inner one, the queue's outer one.
-  `${FROZEN} .player-lyrics-full:not(.player-full) > [data-theme]`,
-  `${FROZEN} .player-lyrics-full.player-full`,
-].join(',\n')} { border-right: 6px solid transparent; }`;
+// Nothing may move when those 6px go and come back:
+// - the page keeps them as a transparent border (Deezer laid out its whole hidden page again, twice);
+// - the player bar and the full-screen views always span the window, under the scrollbar. It hardly shows, so
+//   their right-hand buttons line up with the window's edge like the left-hand ones.
+const FROZEN_PAGE_SCROLLBAR_CSS = `body.has-scrollbar-disabled::-webkit-scrollbar { display: none; }
+body.has-scrollbar-disabled,
+body.has-scrollbar-disabled #page_topbar { border-right: 6px solid transparent; }
+[data-testid="miniplayer_container"] > div:not(.player-lyrics-full),
+.player-lyrics-full.player-lyrics-full { width: 100vw; }`;
+
+// The last icon is drawn 8px inside its button, so it ended 32px from the window's edge, against 25px for the cover on
+// the left. The margin pulls the whole right-hand group along; the controls in the middle stay centred.
+const PLAYER_BUTTONS_CSS = '[data-testid="miniplayer_container"] [data-testid="audio_settings_button"] { margin-right: -7px; }';
 
 export function pageTweaksCss(opts: { animateSidebar: boolean }): string {
-  return [FROZEN_PAGE_SCROLLBAR_CSS, ...(opts.animateSidebar ? [SIDEBAR_ANIMATION_CSS] : [])].join('\n');
+  return [FROZEN_PAGE_SCROLLBAR_CSS, PLAYER_BUTTONS_CSS, ...(opts.animateSidebar ? [SIDEBAR_ANIMATION_CSS] : [])].join('\n');
 }

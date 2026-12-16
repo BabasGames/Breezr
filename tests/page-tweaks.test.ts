@@ -27,15 +27,19 @@ describe('full-screen player', () => {
     }
   });
 
-  test('keeps the scrollbar\'s room, so nothing moves when it goes or comes back', () => {
+  test('the page keeps the scrollbar\'s room while it is hidden, so it does not move', () => {
     const css = pageTweaksCss({ animateSidebar: false });
-    const rule = /([^}]*)\{ border-right: 6px solid transparent; \}/.exec(css);
-    const selectors = rule![1].split(',').map((s) => s.trim());
-    // Only while the scrollbar is hidden: the room would otherwise be counted twice.
-    for (const s of selectors) expect(s.startsWith('body.has-scrollbar-disabled')).toBe(true);
-    for (const part of ['miniplayer_container', '.player-lyrics-full:not(.player-full) > [data-theme]', '.player-lyrics-full.player-full']) {
-      expect(selectors.some((s) => s.includes(part))).toBe(true);
-    }
+    expect(css).toMatch(/body\.has-scrollbar-disabled,\s*body\.has-scrollbar-disabled #page_topbar \{ border-right: 6px solid transparent; \}/);
+  });
+
+  test('the player bar and the full-screen views span the window, scrollbar or not', () => {
+    const css = pageTweaksCss({ animateSidebar: false });
+    // Always, not only while the scrollbar is hidden: their width must not change when it goes or comes back.
+    expect(css).toMatch(/^\[data-testid="miniplayer_container"\] > div:not\(\.player-lyrics-full\),\s*\.player-lyrics-full\.player-lyrics-full \{ width: 100vw; \}/m);
+  });
+
+  test('the player bar\'s last buttons sit as close to the edge as the cover on the other side', () => {
+    expect(pageTweaksCss({ animateSidebar: false })).toContain('[data-testid="miniplayer_container"] [data-testid="audio_settings_button"] { margin-right: -7px; }');
   });
 
   test('leaves the normal page scrollbar alone', () => {
