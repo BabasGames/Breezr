@@ -15,13 +15,15 @@ export interface LyricsMenuState {
 }
 
 export const LYRICS_SOURCE_CLASS = 'breezr-lyrics-source';
+/** Set by the calm mode on a button it hides. */
+export const CALM_HIDDEN = 'data-breezr-calm-hidden';
 const GAP = 12;
 // Two sheets of paper trading places: only shown when the label does not fit.
 const SWAP_ICON = '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h13l-3-3"/><path d="M20 16H7l3 3"/></svg>';
 
 // Same size and look as Deezer's "with translation" button, which it sits next to.
 const CSS = `
-.${LYRICS_SOURCE_CLASS} { position: absolute; bottom: 24px; z-index: 3; -webkit-app-region: no-drag; font: 600 14px/1.4 Inter, system-ui, sans-serif; }
+.${LYRICS_SOURCE_CLASS} { position: absolute; bottom: 24px; left: 0; z-index: 3; -webkit-app-region: no-drag; font: 600 14px/1.4 Inter, system-ui, sans-serif; }
 .${LYRICS_SOURCE_CLASS} button { font: inherit; color: #fff; border: 0; cursor: pointer; }
 .${LYRICS_SOURCE_CLASS} button:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
 .breezr-source-open { display: flex; align-items: center; justify-content: center; block-size: 48.5px; padding: 0 24px; border-radius: 16px; background: rgb(0 0 0 / 0.4); white-space: nowrap; }
@@ -107,31 +109,49 @@ export function startLyricsMenu(opts: { labels: LyricsMenuLabels; available: () 
     if (moved) moved.style.translate = '';
     moved = null;
   };
-  let labelWidth = 0;
 
-  /** Both buttons centred together, or ours alone in the middle. */
-  function place(column: HTMLElement) {
-    const translate = translateButton(column);
-    if (translate !== moved) putBack();
-    const first = translate?.offsetWidth ?? 0;
-    // Measured whole: the calm mode folds the button to no width.
-    if (!root.classList.contains('breezr-compact') && root.style.maxInlineSize !== '0px') labelWidth = Math.max(labelWidth, button.offsetWidth);
-    root.classList.toggle('breezr-compact', first + GAP + labelWidth > column.clientWidth);
-    const { shift, left } = centredPair({ column: column.clientWidth, first, second: root.offsetWidth, gap: GAP });
-    root.style.left = `${left}px`;
-    if (!translate) return;
-    moved = translate;
-    translate.style.translate = shift ? `${shift}px` : '';
+  /** `slide`: the other button just went or came back; otherwise the place is taken at once. */
+  function moveTo(element: HTMLElement, x: number, slide: boolean) {
+    const next = x ? `${x}px` : '';
+    if (element.style.translate === next) return;
+    const from = getComputedStyle(element).translate;
+    element.style.translate = next;
+    if (slide && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      element.animate({ translate: [from === 'none' ? '0px' : from, `${x}px`] }, { duration: 250, easing: 'ease' });
+    }
   }
 
-  // The column, and both buttons: the calm mode folds them, and the translation one changes its label.
+  let labelWidth = 0;
+  /** Both buttons centred together, or the only one showing in the middle. */
+  function place(column: HTMLElement, slide = false) {
+    const translate = translateButton(column);
+    if (translate !== moved) putBack();
+    moved = translate;
+    const shown = (element: HTMLElement | null) => element !== null && !element.hasAttribute(CALM_HIDDEN);
+    const first = translate?.offsetWidth ?? 0;
+    if (!root.classList.contains('breezr-compact')) labelWidth = button.offsetWidth;
+    root.classList.toggle('breezr-compact', first + GAP + labelWidth > column.clientWidth);
+    const { shift, left } = centredPair({
+      column: column.clientWidth, first, second: root.offsetWidth, gap: GAP, firstShown: shown(translate), secondShown: shown(root),
+    });
+    moveTo(root, left, slide);
+    if (translate) moveTo(translate, shift, slide);
+  }
+
+  // Sizes: the column, and the translation button changing its label. Attribute: the calm mode hiding one of the two.
   let observed: (HTMLElement | null)[] = [];
   const resized = new ResizeObserver(() => { if (root.parentElement) place(root.parentElement); });
+  const hidden = new MutationObserver(() => { if (root.parentElement) place(root.parentElement, true); });
   function observe(targets: (HTMLElement | null)[]) {
     if (targets.every((t, i) => t === observed[i])) return;
     observed = targets;
     resized.disconnect();
-    for (const target of targets) if (target) resized.observe(target);
+    hidden.disconnect();
+    for (const target of targets) {
+      if (!target) continue;
+      resized.observe(target);
+      hidden.observe(target, { attributes: true, attributeFilter: [CALM_HIDDEN] });
+    }
   }
 
   function ensure() {

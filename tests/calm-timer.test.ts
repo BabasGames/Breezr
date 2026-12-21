@@ -138,3 +138,9 @@ describe('calmStyle', () => {
   });
 });
 
+test('a button that fades in place keeps its size', () => {
+  const hidden = calmStyle('hidden', 'fade');
+  expect(hidden).toMatchObject({ opacity: '0', pointerEvents: 'none', maxInlineSize: '', paddingInline: '', overflow: '' });
+  expect(calmStyle('shown', 'fade')).toMatchObject({ opacity: '', pointerEvents: '', maxInlineSize: '', transition: hidden.transition });
+  expect(hidden.transition).not.toContain('inline');
+});

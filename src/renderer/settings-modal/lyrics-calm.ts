@@ -3,7 +3,7 @@ import { createSlideWatch } from '../../shared/slide-watch';
 import { LYRICS_OPEN_CLASS } from '../../shared/theme-css';
 import type { CalmButton } from '../../shared/config-schema';
 import type { ColourFade } from './colour-fade';
-import { LYRICS_SOURCE_CLASS } from './lyrics-menu';
+import { CALM_HIDDEN, LYRICS_SOURCE_CLASS } from './lyrics-menu';
 
 // Same rule as the other page scripts: Deezer renders with React, so nothing of Deezer's is removed or replaced.
 // Its buttons only get an attribute of ours and inline opacity, and come back as they were.
@@ -95,7 +95,9 @@ export function startLyricsPage(settings: () => CalmSettings, fade: ColourFade) 
         for (const key of Object.keys(original) as (keyof typeof original)[]) original[key] = element.style[key];
         originals.set(element, original);
       }
-      const style = calmStyle(look);
+      // The two buttons under the lyrics fade in place; lyrics-menu moves the one left to the middle.
+      const style = calmStyle(look, kind === 'translate' || kind === 'source' ? 'fade' : 'fold');
+      element.toggleAttribute(CALM_HIDDEN, look === 'hidden');
       for (const key of Object.keys(style) as (keyof typeof style)[]) element.style[key] = style[key] || original[key];
     }
   }
