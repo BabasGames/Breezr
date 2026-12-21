@@ -194,10 +194,11 @@
   "web.volume": "Ses düzeyi",
   "settings.lyrics.section.source": "Şarkı sözü kaynağı",
   "settings.lyrics.lrclib": "LRCLIB'i de kullan",
-  "settings.lyrics.lrclibHelp": "LRCLIB, herkesin katkıda bulunabildiği ücretsiz bir şarkı sözü veritabanıdır. Şarkı sözü görünümüne Deezer ile LRCLIB sözleri arasında geçiş yapan bir düğme eklenir, Deezer'da söz yoksa LRCLIB kullanılır. Breezr bu durumda parçanın adını, sanatçısını, albümünü ve süresini gönderir.",
+  "settings.lyrics.lrclibHelp": "LRCLIB, herkesin katkıda bulunabildiği ücretsiz bir şarkı sözü veritabanıdır. Şarkı sözü görünümüne Deezer ile LRCLIB sözleri arasında geçiş yapan bir düğme eklenir, Deezer'da söz yoksa veya sözler senkronize değilse LRCLIB kullanılır. Breezr bu durumda parçanın adını, sanatçısını, albümünü ve süresini gönderir.",
   "lyrics.change": "Sözleri değiştir",
   "lyrics.changeVersion": "LRCLIB, sürüm {number}",
   "lyrics.changeSearching": "Aranıyor…",
   "lyrics.changeNone": "Bu parça için başka söz bulunamadı",
-  "lyrics.changeFailed": "LRCLIB'e şu anda ulaşılamıyor"
+  "lyrics.changeFailed": "LRCLIB'e şu anda ulaşılamıyor",
+  "lyrics.switched": "LRCLIB sözlerine geçildi"
 }

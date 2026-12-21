@@ -1,8 +1,9 @@
 import {
-  deezerHasLyrics, replaceLyrics, trackIdOf, wantedLyrics, type AltChoice, type AltTrack, type AltVersion,
+  deezerLyrics, replaceLyrics, trackIdOf, wantedLyrics, type AltChoice, type AltTrack, type AltVersion,
 } from '../../shared/alt-lyrics';
 import type { BreezrBridge } from '../../shared/settings-types';
 import { deezerInternals } from './deezer-internals';
+import { toast } from './toast';
 import { startLyricsMenu, type LyricsMenuLabels } from './lyrics-menu';
 
 interface Song {
@@ -19,6 +20,9 @@ const QUERY = 'GetLyrics';
 // Deezer's own "read the player again": it changes nothing in the player.
 const REREAD_PLAYER = 'components/Player/music/UPDATED_TRACKLIST';
 const RETRY_MS = 60_000;
+const PLAIN_WAIT_MS = 3000;
+
+const sleep = (ms: number) => new Promise<null>((resolve) => { setTimeout(() => resolve(null), ms); });
 
 const player = () => (window as unknown as { dzPlayer?: Player }).dzPlayer;
 const isSong = (song: unknown): song is Song => typeof song === 'object' && song !== null && 'SNG_ID' in song;
@@ -31,9 +35,9 @@ function altTrack(id: string, song: Song): AltTrack {
 
 /**
  * Lyrics from LRCLIB in Deezer's own lyrics view: the ones the user picked for the track, or the first ones found when
- * Deezer has none. Deezer keeps drawing them; only its answer to the lyrics query changes. Off, nothing is touched.
+ * Deezer has none that are synced. Deezer keeps drawing them; only its answer to the lyrics query changes. Off, nothing is touched.
  */
-export function startLyricsSource(opts: { enabled: () => boolean; api: BreezrBridge['lyrics']; labels: LyricsMenuLabels & { credit: string } }) {
+export function startLyricsSource(opts: { enabled: () => boolean; api: BreezrBridge['lyrics']; labels: LyricsMenuLabels & { credit: string; switched: string } }) {
   const { enabled, api, labels } = opts;
   /** What the last answer showed, and whether Deezer had lyrics, for the menu. */
   const shown = new Map<string, { now: AltChoice; deezer: boolean }>();
@@ -50,17 +54,21 @@ export function startLyricsSource(opts: { enabled: () => boolean; api: BreezrBri
 
   async function rewrite(id: string, response: Response): Promise<Response> {
     const payload: unknown = await response.clone().json();
-    const deezer = deezerHasLyrics(payload);
+    const deezer = deezerLyrics(payload);
     const wanted = wantedLyrics({ choice: await api.choice(id), deezer });
-    shown.set(id, { now: 'deezer', deezer });
+    shown.set(id, { now: 'deezer', deezer: deezer !== 'none' });
     const song = wanted === 'deezer' ? undefined : songOf(id);
     if (!song) return response;
     const track = altTrack(id, song);
-    const versions = await api.versions(track) ?? [];
-    const version = versions.find((v) => v.id === wanted) ?? (deezer ? undefined : versions[0]);
+    // Deezer's plain lyrics are ready: a slow LRCLIB does not hold them back for long.
+    const asked = api.versions(track);
+    const versions = await (deezer === 'plain' ? Promise.race([asked, sleep(PLAIN_WAIT_MS)]) : asked) ?? [];
+    const version = versions.find((v) => v.id === wanted) ?? (wanted === 'any' || deezer === 'none' ? versions[0] : undefined);
     const next = version && replaceLyrics(payload, version, { durationMs: track.durationSec * 1000, credit: labels.credit });
     if (!next) return response;
-    shown.set(id, { now: version.id, deezer });
+    shown.set(id, { now: version.id, deezer: deezer !== 'none' });
+    // Breezr's own doing, not the user's pick: say so.
+    if (wanted === 'any' && document.querySelector('.player-lyrics-full')) toast(labels.switched);
     return new Response(JSON.stringify(next), { status: response.status, headers: { 'Content-Type': 'application/json' } });
   }
 

@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test';
-import { deezerHasLyrics, pickVersions, replaceLyrics, trackIdOf, validateAltTrack, wantedLyrics } from '../src/shared/alt-lyrics';
+import { deezerLyrics, pickVersions, replaceLyrics, trackIdOf, validateAltTrack, wantedLyrics } from '../src/shared/alt-lyrics';
 
 const record = (id: number, syncedLyrics: string | null, duration = 200) => ({ id, duration, syncedLyrics });
 
@@ -56,29 +56,31 @@ describe('replaceLyrics', () => {
   });
 });
 
-describe('deezerHasLyrics', () => {
-  test('reads the answer', () => {
-    expect(deezerHasLyrics(payload(deezer))).toBe(true);
-    expect(deezerHasLyrics(payload({ ...deezer, synchronizedLines: null, synchronizedWordByWordLines: null }))).toBe(true);
-    expect(deezerHasLyrics(payload(null))).toBe(false);
-    expect(deezerHasLyrics(payload({ id: '9', text: '', synchronizedLines: [], synchronizedWordByWordLines: null }))).toBe(false);
+describe('deezerLyrics', () => {
+  test('synced, plain or none', () => {
+    expect(deezerLyrics(payload(deezer))).toBe('synced');
+    expect(deezerLyrics(payload({ ...deezer, synchronizedLines: null }))).toBe('synced');
+    expect(deezerLyrics(payload({ ...deezer, synchronizedLines: null, synchronizedWordByWordLines: null }))).toBe('plain');
+    expect(deezerLyrics(payload(null))).toBe('none');
+    expect(deezerLyrics(payload({ id: '9', text: '', synchronizedLines: [], synchronizedWordByWordLines: null }))).toBe('none');
   });
 
-  test('an unknown answer counts as lyrics: nothing gets replaced', () => {
-    expect(deezerHasLyrics({ errors: [] })).toBe(true);
+  test('an unknown answer counts as synced: nothing gets replaced', () => {
+    expect(deezerLyrics({ errors: [] })).toBe('synced');
   });
 });
 
 describe('wantedLyrics', () => {
-  test('Deezer first, LRCLIB when it has nothing', () => {
-    expect(wantedLyrics({ choice: null, deezer: true })).toBe('deezer');
-    expect(wantedLyrics({ choice: null, deezer: false })).toBe('any');
+  test('Deezer first, LRCLIB when it has nothing or nothing synced', () => {
+    expect(wantedLyrics({ choice: null, deezer: 'synced' })).toBe('deezer');
+    expect(wantedLyrics({ choice: null, deezer: 'plain' })).toBe('any');
+    expect(wantedLyrics({ choice: null, deezer: 'none' })).toBe('any');
   });
 
   test('the choice made for the track wins', () => {
-    expect(wantedLyrics({ choice: 7, deezer: true })).toBe(7);
-    expect(wantedLyrics({ choice: 'deezer', deezer: true })).toBe('deezer');
-    expect(wantedLyrics({ choice: 'deezer', deezer: false })).toBe('any');
+    expect(wantedLyrics({ choice: 7, deezer: 'synced' })).toBe(7);
+    expect(wantedLyrics({ choice: 'deezer', deezer: 'plain' })).toBe('deezer');
+    expect(wantedLyrics({ choice: 'deezer', deezer: 'none' })).toBe('any');
   });
 });
 

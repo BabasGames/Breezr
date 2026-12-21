@@ -205,10 +205,11 @@
   "web.volume": "مستوى الصوت",
   "settings.lyrics.section.source": "مصدر كلمات الأغاني",
   "settings.lyrics.lrclib": "استخدام LRCLIB أيضًا",
-  "settings.lyrics.lrclibHelp": "LRCLIB قاعدة مجانية لكلمات الأغاني يمكن للجميع الإضافة إليها. يظهر في شاشة الكلمات زر للتبديل بين كلمات Deezer وكلمات LRCLIB، ويُستخدم LRCLIB عندما لا تتوفر كلمات لدى Deezer. عندها يرسل Breezr إليه عنوان المقطع والفنان والألبوم والمدة.",
+  "settings.lyrics.lrclibHelp": "LRCLIB قاعدة مجانية لكلمات الأغاني يمكن للجميع الإضافة إليها. يظهر في شاشة الكلمات زر للتبديل بين كلمات Deezer وكلمات LRCLIB، ويُستخدم LRCLIB عندما لا تتوفر كلمات لدى Deezer أو تكون غير متزامنة. عندها يرسل Breezr إليه عنوان المقطع والفنان والألبوم والمدة.",
   "lyrics.change": "تغيير الكلمات",
   "lyrics.changeVersion": "LRCLIB، النسخة {number}",
   "lyrics.changeSearching": "جارٍ البحث…",
   "lyrics.changeNone": "لم يُعثر على كلمات أخرى لهذا المقطع",
-  "lyrics.changeFailed": "يتعذر الوصول إلى LRCLIB حاليًا"
+  "lyrics.changeFailed": "يتعذر الوصول إلى LRCLIB حاليًا",
+  "lyrics.switched": "تم التبديل إلى كلمات LRCLIB"
 }

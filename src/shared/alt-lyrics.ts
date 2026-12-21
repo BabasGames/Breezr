@@ -64,19 +64,23 @@ const trackIn = (payload: unknown): Obj | null => {
   return isObj(track) && 'lyrics' in track ? track : null;
 };
 
-/** Whether Deezer's answer has lyrics, synced or not. An answer we cannot read counts as yes: nothing is replaced. */
-export function deezerHasLyrics(payload: unknown): boolean {
+/** What Deezer has for the track: lyrics that follow the music, plain ones, or none. */
+export type DeezerLyrics = 'synced' | 'plain' | 'none';
+
+/** An answer we cannot read counts as synced: nothing is replaced. */
+export function deezerLyrics(payload: unknown): DeezerLyrics {
   const track = trackIn(payload);
-  if (!track) return true;
-  if (!isObj(track.lyrics)) return false;
+  if (!track) return 'synced';
+  if (!isObj(track.lyrics)) return 'none';
   const { text, synchronizedLines, synchronizedWordByWordLines } = track.lyrics;
-  return Boolean(text) || [synchronizedLines, synchronizedWordByWordLines].some((l) => Array.isArray(l) && l.length > 0);
+  if ([synchronizedLines, synchronizedWordByWordLines].some((l) => Array.isArray(l) && l.length > 0)) return 'synced';
+  return text ? 'plain' : 'none';
 }
 
-/** Which lyrics to show: Deezer's, a given LRCLIB version, or `any` LRCLIB one when Deezer has nothing. */
-export function wantedLyrics(state: { choice: AltChoice | null; deezer: boolean }): 'deezer' | 'any' | number {
+/** Which lyrics to show: Deezer's, a given LRCLIB version, or `any` LRCLIB one when Deezer has none that are synced. */
+export function wantedLyrics(state: { choice: AltChoice | null; deezer: DeezerLyrics }): 'deezer' | 'any' | number {
   if (typeof state.choice === 'number') return state.choice;
-  return state.deezer ? 'deezer' : 'any';
+  return state.deezer === 'synced' || (state.choice === 'deezer' && state.deezer === 'plain') ? 'deezer' : 'any';
 }
 
 function stamp(ms: number): string {

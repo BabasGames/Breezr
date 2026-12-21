@@ -195,10 +195,11 @@
   "web.volume": "Volume",
   "settings.lyrics.section.source": "Where the lyrics come from",
   "settings.lyrics.lrclib": "Use LRCLIB too",
-  "settings.lyrics.lrclibHelp": "LRCLIB is a free lyrics database that anyone can add to. The lyrics view gets a button to switch from Deezer's lyrics to LRCLIB's, and LRCLIB is used when Deezer has none. Breezr then sends it the track's title, artist, album and length.",
+  "settings.lyrics.lrclibHelp": "LRCLIB is a free lyrics database that anyone can add to. The lyrics view gets a button to switch from Deezer's lyrics to LRCLIB's, and LRCLIB is used when Deezer has none, or none that follow the music. Breezr then sends it the track's title, artist, album and length.",
   "lyrics.change": "Change lyrics",
   "lyrics.changeVersion": "LRCLIB, version {number}",
   "lyrics.changeSearching": "Searching…",
   "lyrics.changeNone": "No other lyrics found for this track",
-  "lyrics.changeFailed": "LRCLIB can't be reached right now"
+  "lyrics.changeFailed": "LRCLIB can't be reached right now",
+  "lyrics.switched": "Switched to LRCLIB's lyrics"
 }

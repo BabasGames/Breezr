@@ -195,10 +195,11 @@
   "web.volume": "Volume",
   "settings.lyrics.section.source": "Origem das letras",
   "settings.lyrics.lrclib": "Usar também o LRCLIB",
-  "settings.lyrics.lrclibHelp": "O LRCLIB é um banco de letras gratuito que qualquer pessoa pode completar. A tela de letras ganha um botão para trocar a letra do Deezer pela do LRCLIB, usado também quando o Deezer não tem nenhuma. O Breezr envia então o título, o artista, o álbum e a duração da faixa.",
+  "settings.lyrics.lrclibHelp": "O LRCLIB é um banco de letras gratuito que qualquer pessoa pode completar. A tela de letras ganha um botão para trocar a letra do Deezer pela do LRCLIB, usado também quando o Deezer não tem nenhuma ou ela não é sincronizada. O Breezr envia então o título, o artista, o álbum e a duração da faixa.",
   "lyrics.change": "Trocar letra",
   "lyrics.changeVersion": "LRCLIB, versão {number}",
   "lyrics.changeSearching": "Buscando…",
   "lyrics.changeNone": "Nenhuma outra letra encontrada para esta faixa",
-  "lyrics.changeFailed": "O LRCLIB está inacessível no momento"
+  "lyrics.changeFailed": "O LRCLIB está inacessível no momento",
+  "lyrics.switched": "Trocado para a letra do LRCLIB"
 }

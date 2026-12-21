@@ -201,10 +201,11 @@
   "web.volume": "Громкость",
   "settings.lyrics.section.source": "Источник текстов",
   "settings.lyrics.lrclib": "Использовать также LRCLIB",
-  "settings.lyrics.lrclibHelp": "LRCLIB является бесплатной базой текстов песен, которую может дополнять каждый. На экране текста появляется кнопка для переключения между текстом Deezer и текстом LRCLIB. Если у Deezer текста нет, используется LRCLIB. Breezr отправляет туда название, исполнителя, альбом и длительность трека.",
+  "settings.lyrics.lrclibHelp": "LRCLIB является бесплатной базой текстов песен, которую может дополнять каждый. На экране текста появляется кнопка для переключения между текстом Deezer и текстом LRCLIB. Если у Deezer текста нет или он не синхронизирован, используется LRCLIB. Breezr отправляет туда название, исполнителя, альбом и длительность трека.",
   "lyrics.change": "Сменить текст",
   "lyrics.changeVersion": "LRCLIB, версия {number}",
   "lyrics.changeSearching": "Поиск…",
   "lyrics.changeNone": "Другой текст для этого трека не найден",
-  "lyrics.changeFailed": "LRCLIB сейчас недоступен"
+  "lyrics.changeFailed": "LRCLIB сейчас недоступен",
+  "lyrics.switched": "Показан текст из LRCLIB"
 }

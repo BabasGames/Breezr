@@ -70,7 +70,7 @@ declare global {
       api: bridge().lyrics,
       labels: {
         change: t('lyrics.change'), searching: t('lyrics.changeSearching'), none: t('lyrics.changeNone'), failed: t('lyrics.changeFailed'),
-        version: (number) => t('lyrics.changeVersion', { number }), credit: t('web.lyricsBy'),
+        version: (number) => t('lyrics.changeVersion', { number }), credit: t('web.lyricsBy'), switched: t('lyrics.switched'),
       },
     });
     startTopbarButtons(() => { void modal.open(); }, {
