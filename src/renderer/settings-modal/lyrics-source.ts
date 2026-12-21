@@ -68,7 +68,7 @@ export function startLyricsSource(opts: { enabled: () => boolean; api: BreezrBri
     if (!next) return response;
     shown.set(id, { now: version.id, deezer: deezer !== 'none' });
     // Breezr's own doing, not the user's pick: say so.
-    if (wanted === 'any' && document.querySelector('.player-lyrics-full')) toast(labels.switched);
+    if (wanted === 'any') toast(labels.switched);
     return new Response(JSON.stringify(next), { status: response.status, headers: { 'Content-Type': 'application/json' } });
   }
 
