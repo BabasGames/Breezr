@@ -192,5 +192,13 @@
   "settings.lyrics.hide.translate": "Tradução",
   "lyrics.noMusic": "Sua página não tem música do YouTube para esta faixa",
   "lyrics.noMusicLimit": "Limite diário do YouTube atingido: a música volta por volta das {time}",
-  "web.volume": "Volume"
+  "web.volume": "Volume",
+  "settings.lyrics.section.source": "Origem das letras",
+  "settings.lyrics.lrclib": "Usar também o LRCLIB",
+  "settings.lyrics.lrclibHelp": "O LRCLIB é um banco de letras gratuito que qualquer pessoa pode completar. A tela de letras ganha um botão para trocar a letra do Deezer pela do LRCLIB, usado também quando o Deezer não tem nenhuma. O Breezr envia então o título, o artista, o álbum e a duração da faixa.",
+  "lyrics.change": "Trocar letra",
+  "lyrics.changeVersion": "LRCLIB, versão {number}",
+  "lyrics.changeSearching": "Buscando…",
+  "lyrics.changeNone": "Nenhuma outra letra encontrada para esta faixa",
+  "lyrics.changeFailed": "O LRCLIB está inacessível no momento"
 }

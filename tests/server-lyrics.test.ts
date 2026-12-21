@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'bun:test';
-import { createLyricsService, parseLrc } from '../server/src/lyrics';
+import { createLyricsService } from '../server/src/lyrics';
+import { parseLrc } from '../src/shared/lrc';
 
 const Q = { artist: 'Daft Punk', title: 'Get Lucky', album: 'RAM', durationSec: 248 };
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } });

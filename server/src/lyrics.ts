@@ -1,24 +1,10 @@
 import type { LyricsResult } from '../../src/shared/live';
+import { parseLrc } from '../../src/shared/lrc';
 
 const USER_AGENT = 'Breezr (https://github.com/BabasGames/Breezr)';
 const DURATION_TOLERANCE_SEC = 3;
 
 export interface LyricsQuery { artist: string; title: string; album: string; durationSec: number }
-
-/** LRC to timed lines: `[mm:ss.xx]` stamps (several per line allowed), `[ar:…]`-style tags dropped. */
-export function parseLrc(lrc: string): { t: number; text: string }[] {
-  const lines: { t: number; text: string }[] = [];
-  for (const raw of lrc.split(/\r?\n/)) {
-    const stamps = [...raw.matchAll(/\[(\d+):(\d{1,2})(?:[.:](\d{1,3}))?\]/g)];
-    if (stamps.length === 0) continue;
-    const text = raw.replace(/\[[^\]]*\]/g, '').trim();
-    for (const [, min, sec, frac = '0'] of stamps) {
-      const ms = Number(frac.padEnd(3, '0').slice(0, 3));
-      lines.push({ t: Number(min) * 60_000 + Number(sec) * 1000 + ms, text });
-    }
-  }
-  return lines.sort((a, b) => a.t - b.t);
-}
 
 interface LrclibRecord { duration?: number; syncedLyrics?: string | null; plainLyrics?: string | null }
 

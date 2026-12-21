@@ -2,6 +2,7 @@ import type { BreezrConfig } from './config-schema';
 import type { LocaleCode, Messages } from './i18n';
 import type { ThemeConfig } from './theme-model';
 import type { SourceUpdate } from './palette';
+import type { AltChoice, AltTrack, AltVersion } from './alt-lyrics';
 
 export type SourceMessage = SourceUpdate & { forSource: string };
 
@@ -45,5 +46,13 @@ export interface BreezrBridge {
     }>;
     /** Replaces the link: the old one stops working. */
     renew(): Promise<{ url: string }>;
+  };
+  lyrics: {
+    /** What the user picked for a track; null when nothing was. */
+    choice(trackId: string): Promise<AltChoice | null>;
+    /** LRCLIB's versions for a track; null when it could not be asked (or the setting is off). */
+    versions(track: AltTrack): Promise<AltVersion[] | null>;
+    /** Remembers the pick for this track. */
+    choose(trackId: string, choice: AltChoice): Promise<void>;
   };
 }

@@ -11,7 +11,7 @@ export const TOOLTIP_TEXTS = ['app_name', 'app_version', 'app_name_and_version',
 export type StatusName = (typeof STATUS_NAMES)[number];
 export type TooltipText = (typeof TOOLTIP_TEXTS)[number];
 /** Lyrics view buttons the calm mode can hide, in display order. */
-export const CALM_BUTTONS = ['share', 'viewers', 'no_music', 'close', 'report', 'translate'] as const;
+export const CALM_BUTTONS = ['share', 'viewers', 'no_music', 'close', 'report', 'translate', 'source'] as const;
 export type CalmButton = (typeof CALM_BUTTONS)[number];
 
 export interface BreezrConfig {
@@ -28,6 +28,8 @@ export interface BreezrConfig {
   live_link_discord: boolean;
   /** Let the live page show how many pages follow the link. */
   live_link_show_viewers: boolean;
+  /** Lyrics view: offer LRCLIB's lyrics, and use them when Deezer has none. */
+  lyrics_lrclib: boolean;
   /** Lyrics view: fade the header buttons out while the mouse is still. */
   lyrics_calm: boolean;
   /** Which buttons the calm mode hides. */
@@ -44,6 +46,7 @@ export const DEFAULT_CONFIG: BreezrConfig = {
   live_link: false,
   live_link_discord: false,
   live_link_show_viewers: false,
+  lyrics_lrclib: false,
   lyrics_calm: false,
   lyrics_calm_hide: Object.fromEntries(CALM_BUTTONS.map((b) => [b, true])) as Record<CalmButton, boolean>,
   language: 'auto',
@@ -171,6 +174,7 @@ export function validateConfig(raw: unknown, opts: { home?: string } = {}): { co
     live_link: bool(raw.live_link, DEFAULT_CONFIG.live_link, 'live_link', warnings),
     live_link_discord: bool(raw.live_link_discord, DEFAULT_CONFIG.live_link_discord, 'live_link_discord', warnings),
     live_link_show_viewers: bool(raw.live_link_show_viewers, DEFAULT_CONFIG.live_link_show_viewers, 'live_link_show_viewers', warnings),
+    lyrics_lrclib: bool(raw.lyrics_lrclib, DEFAULT_CONFIG.lyrics_lrclib, 'lyrics_lrclib', warnings),
     lyrics_calm: bool(raw.lyrics_calm, DEFAULT_CONFIG.lyrics_calm, 'lyrics_calm', warnings),
     lyrics_calm_hide: calmHide(raw.lyrics_calm_hide, warnings),
     language: language as BreezrConfig['language'],

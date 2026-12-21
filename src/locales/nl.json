@@ -192,5 +192,13 @@
   "settings.lyrics.hide.translate": "Vertaling",
   "lyrics.noMusic": "Je pagina heeft geen YouTube-muziek voor dit nummer",
   "lyrics.noMusicLimit": "Daglimiet van YouTube bereikt: de muziek komt rond {time} terug",
-  "web.volume": "Volume"
+  "web.volume": "Volume",
+  "settings.lyrics.section.source": "Bron van de songteksten",
+  "settings.lyrics.lrclib": "Ook LRCLIB gebruiken",
+  "settings.lyrics.lrclibHelp": "LRCLIB is een gratis database met songteksten die iedereen kan aanvullen. De songtekstweergave krijgt een knop om van de tekst van Deezer naar die van LRCLIB te wisselen, en LRCLIB wordt gebruikt als Deezer niets heeft. Breezr stuurt dan de titel, artiest, het album en de lengte van het nummer.",
+  "lyrics.change": "Andere songtekst",
+  "lyrics.changeVersion": "LRCLIB, versie {number}",
+  "lyrics.changeSearching": "Zoeken…",
+  "lyrics.changeNone": "Geen andere songtekst gevonden voor dit nummer",
+  "lyrics.changeFailed": "LRCLIB is nu niet bereikbaar"
 }

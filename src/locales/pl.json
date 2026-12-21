@@ -198,5 +198,13 @@
   "settings.lyrics.hide.translate": "Tłumaczenie",
   "lyrics.noMusic": "Twoja strona nie ma muzyki z YouTube dla tego utworu",
   "lyrics.noMusicLimit": "Osiągnięto dzienny limit YouTube: muzyka wróci około {time}",
-  "web.volume": "Głośność"
+  "web.volume": "Głośność",
+  "settings.lyrics.section.source": "Źródło tekstów",
+  "settings.lyrics.lrclib": "Używaj też LRCLIB",
+  "settings.lyrics.lrclibHelp": "LRCLIB to darmowa baza tekstów, którą każdy może uzupełniać. W widoku tekstu pojawia się przycisk do przełączania między tekstem z Deezera a tekstem z LRCLIB, który jest też używany, gdy Deezer nie ma żadnego. Breezr wysyła wtedy tytuł, wykonawcę, album i długość utworu.",
+  "lyrics.change": "Zmień tekst",
+  "lyrics.changeVersion": "LRCLIB, wersja {number}",
+  "lyrics.changeSearching": "Szukanie…",
+  "lyrics.changeNone": "Nie znaleziono innego tekstu dla tego utworu",
+  "lyrics.changeFailed": "LRCLIB jest teraz niedostępny"
 }

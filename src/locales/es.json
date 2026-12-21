@@ -192,5 +192,13 @@
   "settings.lyrics.hide.translate": "Traducción",
   "lyrics.noMusic": "Tu página no tiene música de YouTube para esta canción",
   "lyrics.noMusicLimit": "Se alcanzó el límite diario de YouTube: la música vuelve hacia las {time}",
-  "web.volume": "Volumen"
+  "web.volume": "Volumen",
+  "settings.lyrics.section.source": "Origen de la letra",
+  "settings.lyrics.lrclib": "Usar también LRCLIB",
+  "settings.lyrics.lrclibHelp": "LRCLIB es una base de letras gratuita que cualquiera puede completar. La vista de letra recibe un botón para pasar de la letra de Deezer a la de LRCLIB, y se usa LRCLIB cuando Deezer no tiene ninguna. Breezr le envía entonces el título, el artista, el álbum y la duración de la canción.",
+  "lyrics.change": "Cambiar letra",
+  "lyrics.changeVersion": "LRCLIB, versión {number}",
+  "lyrics.changeSearching": "Buscando…",
+  "lyrics.changeNone": "No se ha encontrado otra letra para esta canción",
+  "lyrics.changeFailed": "No se puede acceder a LRCLIB en este momento"
 }

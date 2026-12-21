@@ -3,6 +3,7 @@ import { createSlideWatch } from '../../shared/slide-watch';
 import { LYRICS_OPEN_CLASS } from '../../shared/theme-css';
 import type { CalmButton } from '../../shared/config-schema';
 import type { ColourFade } from './colour-fade';
+import { LYRICS_SOURCE_CLASS } from './lyrics-menu';
 
 // Same rule as the other page scripts: Deezer renders with React, so nothing of Deezer's is removed or replaced.
 // Its buttons only get an attribute of ours and inline opacity, and come back as they were.
@@ -17,7 +18,8 @@ const ATTR = 'data-breezr-calm';
 /**
  * The lyrics view's buttons, by structure (their labels are translated). See tests/fixtures/lyrics-view-*.html:
  * the view's own `[data-theme]` div holds a header row (close button, then a group with Breezr's items and
- * "report a problem"), and the body holds the Translation button when Deezer offers one.
+ * "report a problem"), and the body holds the Translation button when Deezer offers one,
+ * and Breezr's own "change lyrics" next to it.
  */
 function findButtons(view: Element): { header: Element | null; buttons: [CalmButton, Element][] } {
   const frame = view.querySelector(':scope > [data-theme]');
@@ -40,7 +42,9 @@ function findButtons(view: Element): { header: Element | null; buttons: [CalmBut
     if (report) found.push(['report', report]);
   }
   const body = frame?.children[1];
-  if (body) for (const button of body.querySelectorAll('button')) found.push(['translate', button]);
+  const source = view.querySelector(`.${LYRICS_SOURCE_CLASS}`);
+  if (source) found.push(['source', source]);
+  if (body) for (const button of body.querySelectorAll('button')) if (!source?.contains(button)) found.push(['translate', button]);
   return { header, buttons: found };
 }
 
@@ -80,7 +84,9 @@ export function startLyricsPage(settings: () => CalmSettings, fade: ColourFade) 
     for (const [kind, el] of findButtons(view).buttons) {
       const element = el as HTMLElement;
       element.setAttribute(ATTR, kind);
-      const look = !enabled ? 'off' : calm && hide[kind] ? 'hidden' : 'shown';
+      // An open menu is being read: its button stays, or the menu would go with it.
+      const inUse = element.querySelector('[aria-expanded="true"]') !== null;
+      const look = !enabled ? 'off' : calm && hide[kind] && !inUse ? 'hidden' : 'shown';
       // What the element had inline before us (Breezr's own items set padding and margins): '' gives it back.
       // Read once, before our first change: later reads would see our own values.
       let original = originals.get(element);
@@ -105,7 +111,7 @@ export function startLyricsPage(settings: () => CalmSettings, fade: ColourFade) 
     found.addEventListener('focusin', (event) => {
       const header = findButtons(found).header;
       const target = event.target as Element;
-      const onButtons = Boolean(header?.contains(target) || target.hasAttribute?.(ATTR));
+      const onButtons = Boolean(header?.contains(target) || target.closest?.(`[${ATTR}]`));
       timer.focusInHeader(onButtons && holdsFocus(target));
     });
     found.addEventListener('focusout', () => timer.focusInHeader(false));

@@ -202,5 +202,13 @@
   "settings.lyrics.hide.translate": "الترجمة",
   "lyrics.noMusic": "لا توجد موسيقى YouTube لهذا المقطع على صفحتك",
   "lyrics.noMusicLimit": "تم بلوغ الحد اليومي لـ YouTube: تعود الموسيقى نحو {time}",
-  "web.volume": "مستوى الصوت"
+  "web.volume": "مستوى الصوت",
+  "settings.lyrics.section.source": "مصدر كلمات الأغاني",
+  "settings.lyrics.lrclib": "استخدام LRCLIB أيضًا",
+  "settings.lyrics.lrclibHelp": "LRCLIB قاعدة مجانية لكلمات الأغاني يمكن للجميع الإضافة إليها. يظهر في شاشة الكلمات زر للتبديل بين كلمات Deezer وكلمات LRCLIB، ويُستخدم LRCLIB عندما لا تتوفر كلمات لدى Deezer. عندها يرسل Breezr إليه عنوان المقطع والفنان والألبوم والمدة.",
+  "lyrics.change": "تغيير الكلمات",
+  "lyrics.changeVersion": "LRCLIB، النسخة {number}",
+  "lyrics.changeSearching": "جارٍ البحث…",
+  "lyrics.changeNone": "لم يُعثر على كلمات أخرى لهذا المقطع",
+  "lyrics.changeFailed": "يتعذر الوصول إلى LRCLIB حاليًا"
 }

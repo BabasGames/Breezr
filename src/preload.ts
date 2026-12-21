@@ -28,4 +28,9 @@ if (globalThis.location.protocol === 'https:' && /(^|\.)deezer\.com$/.test(globa
     renew: () => ipcRenderer.invoke('breezr:live:renew'),
     viewers: () => ipcRenderer.invoke('breezr:live:viewers'),
   },
+  lyrics: {
+    choice: (trackId: unknown) => ipcRenderer.invoke('breezr:lyrics:choice', trackId),
+    versions: (track: unknown) => ipcRenderer.invoke('breezr:lyrics:versions', track),
+    choose: (trackId: unknown, choice: unknown) => ipcRenderer.invoke('breezr:lyrics:choose', trackId, choice),
+  },
 });

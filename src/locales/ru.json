@@ -198,5 +198,13 @@
   "settings.lyrics.hide.translate": "Перевод",
   "lyrics.noMusic": "На вашей странице нет музыки YouTube для этого трека",
   "lyrics.noMusicLimit": "Дневной лимит YouTube исчерпан: музыка вернётся около {time}",
-  "web.volume": "Громкость"
+  "web.volume": "Громкость",
+  "settings.lyrics.section.source": "Источник текстов",
+  "settings.lyrics.lrclib": "Использовать также LRCLIB",
+  "settings.lyrics.lrclibHelp": "LRCLIB является бесплатной базой текстов песен, которую может дополнять каждый. На экране текста появляется кнопка для переключения между текстом Deezer и текстом LRCLIB. Если у Deezer текста нет, используется LRCLIB. Breezr отправляет туда название, исполнителя, альбом и длительность трека.",
+  "lyrics.change": "Сменить текст",
+  "lyrics.changeVersion": "LRCLIB, версия {number}",
+  "lyrics.changeSearching": "Поиск…",
+  "lyrics.changeNone": "Другой текст для этого трека не найден",
+  "lyrics.changeFailed": "LRCLIB сейчас недоступен"
 }

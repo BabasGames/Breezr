@@ -15,6 +15,8 @@ import { defaultPathsForDisplay } from './theme-runtime';
 import { applyPageTweaks } from './page-tweaks';
 import { homedir } from 'os';
 import { liveLink } from './live-runtime';
+import { lrclib } from './lrclib-runtime';
+import { isTrackId, validateAltTrack, type AltChoice } from '../shared/alt-lyrics';
 
 /** The config as the page may see it: source paths with the home folder shortened to ~ (re-expanded on save). */
 function pageConfig(app: Electron.App): BreezrConfig {
@@ -120,6 +122,24 @@ export function registerSettings(app: Electron.App, win: BrowserWindow, state: T
     const url = await liveLink(app).renew();
     onLiveChange();
     return { url };
+  });
+
+  ipcMain.handle('breezr:lyrics:choice', (event, trackId: unknown) => {
+    if (!trusted(event)) throw new Error('Untrusted sender');
+    return isTrackId(trackId) ? lrclib(app).choice(trackId) : null;
+  });
+
+  // LRCLIB hears about a track only while the setting is on.
+  ipcMain.handle('breezr:lyrics:versions', async (event, raw: unknown) => {
+    if (!trusted(event)) throw new Error('Untrusted sender');
+    const track = validateAltTrack(raw);
+    return track && Config.get(app, 'lyrics_lrclib') ? lrclib(app).versions(track) : null;
+  });
+
+  ipcMain.handle('breezr:lyrics:choose', (event, trackId: unknown, choice: unknown) => {
+    if (!trusted(event)) throw new Error('Untrusted sender');
+    // Both are checked again before anything is saved.
+    lrclib(app).choose(trackId as string, choice as AltChoice);
   });
 
   ipcMain.on('breezr:settings:cancel', (event) => {

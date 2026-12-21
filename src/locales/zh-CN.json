@@ -190,5 +190,13 @@
   "settings.lyrics.hide.translate": "翻译",
   "lyrics.noMusic": "你的页面没有这首歌的 YouTube 音乐",
   "lyrics.noMusicLimit": "已达到 YouTube 每日上限：音乐将在 {time} 左右恢复",
-  "web.volume": "音量"
+  "web.volume": "音量",
+  "settings.lyrics.section.source": "歌词来源",
+  "settings.lyrics.lrclib": "同时使用 LRCLIB",
+  "settings.lyrics.lrclibHelp": "LRCLIB 是一个任何人都可以补充的免费歌词库。歌词界面会多出一个按钮，用于在 Deezer 和 LRCLIB 的歌词之间切换；Deezer 没有歌词时会使用 LRCLIB。此时 Breezr 会向其发送歌曲的标题、歌手、专辑和时长。",
+  "lyrics.change": "更换歌词",
+  "lyrics.changeVersion": "LRCLIB，版本 {number}",
+  "lyrics.changeSearching": "正在搜索…",
+  "lyrics.changeNone": "未找到这首歌的其他歌词",
+  "lyrics.changeFailed": "目前无法连接 LRCLIB"
 }

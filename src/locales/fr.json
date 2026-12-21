@@ -192,5 +192,13 @@
   "settings.lyrics.hide.translate": "Traduction",
   "lyrics.noMusic": "Pas de musique YouTube pour ce morceau sur votre page",
   "lyrics.noMusicLimit": "Limite YouTube du jour atteinte : la musique revient vers {time}",
-  "web.volume": "Volume"
+  "web.volume": "Volume",
+  "settings.lyrics.section.source": "Source des paroles",
+  "settings.lyrics.lrclib": "Utiliser aussi LRCLIB",
+  "settings.lyrics.lrclibHelp": "LRCLIB est une base de paroles gratuite que chacun peut compléter. La vue paroles reçoit un bouton pour passer des paroles de Deezer à celles de LRCLIB, et LRCLIB est utilisé quand Deezer n'a rien. Breezr lui envoie alors le titre, l'artiste, l'album et la durée du morceau.",
+  "lyrics.change": "Changer de paroles",
+  "lyrics.changeVersion": "LRCLIB, version {number}",
+  "lyrics.changeSearching": "Recherche…",
+  "lyrics.changeNone": "Pas d'autres paroles trouvées pour ce morceau",
+  "lyrics.changeFailed": "LRCLIB est injoignable pour le moment"
 }

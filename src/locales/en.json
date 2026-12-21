@@ -192,5 +192,13 @@
   "settings.lyrics.hide.translate": "Translation",
   "lyrics.noMusic": "Your page has no YouTube music for this track",
   "lyrics.noMusicLimit": "YouTube's daily limit is reached: music comes back around {time}",
-  "web.volume": "Volume"
+  "web.volume": "Volume",
+  "settings.lyrics.section.source": "Where the lyrics come from",
+  "settings.lyrics.lrclib": "Use LRCLIB too",
+  "settings.lyrics.lrclibHelp": "LRCLIB is a free lyrics database that anyone can add to. The lyrics view gets a button to switch from Deezer's lyrics to LRCLIB's, and LRCLIB is used when Deezer has none. Breezr then sends it the track's title, artist, album and length.",
+  "lyrics.change": "Change lyrics",
+  "lyrics.changeVersion": "LRCLIB, version {number}",
+  "lyrics.changeSearching": "Searching…",
+  "lyrics.changeNone": "No other lyrics found for this track",
+  "lyrics.changeFailed": "LRCLIB can't be reached right now"
 }

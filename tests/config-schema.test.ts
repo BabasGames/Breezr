@@ -151,8 +151,9 @@ describe('cover colours and calm lyrics settings', () => {
     const { config } = validateConfig({});
     expect(config.theme.cover).toEqual({ enabled: false, mode: 'cover-dark', scope: 'everywhere' });
     expect(config.lyrics_calm).toBe(false);
+    expect(config.lyrics_lrclib).toBe(false);
     expect(Object.values(config.lyrics_calm_hide).every((v) => v === true)).toBe(true);
-    expect(Object.keys(config.lyrics_calm_hide)).toEqual(['share', 'viewers', 'no_music', 'close', 'report', 'translate']);
+    expect(Object.keys(config.lyrics_calm_hide)).toEqual(['share', 'viewers', 'no_music', 'close', 'report', 'translate', 'source']);
   });
 
   test('invalid cover values fall back with a warning', () => {
@@ -162,7 +163,8 @@ describe('cover colours and calm lyrics settings', () => {
   });
 
   test('one hidden button can be turned off', () => {
-    const { config } = validateConfig({ lyrics_calm: true, lyrics_calm_hide: { close: false } });
+    const { config } = validateConfig({ lyrics_calm: true, lyrics_calm_hide: { close: false }, lyrics_lrclib: true });
+    expect(config.lyrics_lrclib).toBe(true);
     expect(config.lyrics_calm).toBe(true);
     expect(config.lyrics_calm_hide.close).toBe(false);
     expect(config.lyrics_calm_hide.share).toBe(true);

@@ -190,5 +190,13 @@
   "settings.lyrics.hide.translate": "번역",
   "lyrics.noMusic": "페이지에 이 곡의 YouTube 음악이 없어요",
   "lyrics.noMusicLimit": "YouTube 일일 한도에 도달했어요. 음악은 {time}쯤 돌아와요",
-  "web.volume": "볼륨"
+  "web.volume": "볼륨",
+  "settings.lyrics.section.source": "가사 출처",
+  "settings.lyrics.lrclib": "LRCLIB도 사용",
+  "settings.lyrics.lrclibHelp": "LRCLIB는 누구나 가사를 추가할 수 있는 무료 가사 데이터베이스입니다. 가사 화면에 Deezer 가사와 LRCLIB 가사를 전환하는 버튼이 생기고, Deezer에 가사가 없으면 LRCLIB를 사용합니다. 이때 Breezr는 곡 제목, 아티스트, 앨범, 길이를 LRCLIB에 보냅니다.",
+  "lyrics.change": "가사 바꾸기",
+  "lyrics.changeVersion": "LRCLIB, 버전 {number}",
+  "lyrics.changeSearching": "검색 중…",
+  "lyrics.changeNone": "이 곡의 다른 가사를 찾지 못했습니다",
+  "lyrics.changeFailed": "지금은 LRCLIB에 연결할 수 없습니다"
 }

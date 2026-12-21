@@ -23,8 +23,8 @@ export function calmStyle(look: CalmLook): Record<'transition' | 'opacity' | 'po
     transition: FOLD,
     opacity: hidden ? '0' : '',
     pointerEvents: hidden ? 'none' : '',
-    // A length both ways, so the width animates (auto would jump); wider than any header item.
-    maxInlineSize: hidden ? '0px' : '160px',
+    // A length both ways, so the width animates (auto would jump); wider than any button.
+    maxInlineSize: hidden ? '0px' : '320px',
     minInlineSize: hidden ? '0px' : '',
     paddingInline: hidden ? '0px' : '',
     marginInline: hidden ? '0px' : '',

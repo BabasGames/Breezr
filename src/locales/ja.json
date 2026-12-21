@@ -190,5 +190,13 @@
   "settings.lyrics.hide.translate": "翻訳",
   "lyrics.noMusic": "この曲の YouTube の音楽はページにありません",
   "lyrics.noMusicLimit": "YouTube の1日の上限に達しました。音楽は {time} ごろに戻ります",
-  "web.volume": "音量"
+  "web.volume": "音量",
+  "settings.lyrics.section.source": "歌詞の提供元",
+  "settings.lyrics.lrclib": "LRCLIB も使う",
+  "settings.lyrics.lrclibHelp": "LRCLIB は誰でも歌詞を追加できる無料の歌詞データベースです。歌詞画面に Deezer と LRCLIB の歌詞を切り替えるボタンが追加され、Deezer に歌詞がないときは LRCLIB を使います。その際、Breezr は曲名、アーティスト、アルバム、長さを LRCLIB に送信します。",
+  "lyrics.change": "歌詞を変更",
+  "lyrics.changeVersion": "LRCLIB、バージョン {number}",
+  "lyrics.changeSearching": "検索中…",
+  "lyrics.changeNone": "この曲の他の歌詞は見つかりませんでした",
+  "lyrics.changeFailed": "現在 LRCLIB に接続できません"
 }

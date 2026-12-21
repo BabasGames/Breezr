@@ -4,6 +4,7 @@ import { createTranslator } from '../../shared/i18n';
 import { startTopbarButtons } from './topbar-buttons';
 import { startLyricsShareButton } from './lyrics-share';
 import { startLyricsPage, type CalmSettings } from './lyrics-calm';
+import { startLyricsSource } from './lyrics-source';
 import { createColourFade, type ColourFade } from './colour-fade';
 
 declare global {
@@ -22,10 +23,16 @@ declare global {
   // The calm mode reads the saved settings: from the first snapshot, then from each save.
   let calm: CalmSettings | null = null;
   let lyricsPage: { refresh(): void } | null = null;
+  let lrclib = false;
+  let lyricsSource: { changed(): void } | null = null;
   const modal = createModal(host, {
     onSaved: (config) => {
       calm = { calm: config.lyrics_calm, hide: config.lyrics_calm_hide };
       lyricsPage?.refresh();
+      if (lrclib !== config.lyrics_lrclib) {
+        lrclib = config.lyrics_lrclib;
+        lyricsSource?.changed();
+      }
     },
   });
 
@@ -57,6 +64,15 @@ declare global {
     const t = createTranslator(snapshot.locale, snapshot.messages, snapshot.fallback);
     calm = { calm: snapshot.config.lyrics_calm, hide: snapshot.config.lyrics_calm_hide };
     lyricsPage = startLyricsPage(() => calm!, fade);
+    lrclib = snapshot.config.lyrics_lrclib;
+    lyricsSource = startLyricsSource({
+      enabled: () => lrclib,
+      api: bridge().lyrics,
+      labels: {
+        change: t('lyrics.change'), searching: t('lyrics.changeSearching'), none: t('lyrics.changeNone'), failed: t('lyrics.changeFailed'),
+        version: (number) => t('lyrics.changeVersion', { number }), credit: t('web.lyricsBy'),
+      },
+    });
     startTopbarButtons(() => { void modal.open(); }, {
       back: t('nav.back'), forward: t('nav.forward'), settings: t('settings.openButton'),
     });
