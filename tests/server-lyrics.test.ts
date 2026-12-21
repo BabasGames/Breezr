@@ -23,6 +23,11 @@ describe('parseLrc', () => {
     expect(performance.now() - start).toBeLessThan(200);
   });
 
+  test('one long line repeated many times stays small', () => {
+    const lines = parseLrc(`${'[00:01.00]'.repeat(2000)}${'a'.repeat(79_000)}`);
+    expect(lines.reduce((sum, l) => sum + l.text.length, 0)).toBeLessThanOrEqual(1_000_000);
+  });
+
   test('refuses a text no song has', () => {
     expect(parseLrc('[00:01.00]la\n'.repeat(20_000))).toEqual([]);
     expect(parseLrc(`${'[00:01.00]'.repeat(9000)}la`)).toHaveLength(2000);
