@@ -1,5 +1,6 @@
 import { h } from './dom';
 import type { AltChoice, AltVersion } from '../../shared/alt-lyrics';
+import { centredPair } from '../../shared/centred-pair';
 
 export interface LyricsMenuLabels {
   change: string; searching: string; none: string; failed: string;
@@ -99,39 +100,56 @@ export function startLyricsMenu(opts: { labels: LyricsMenuLabels; available: () 
     close(true);
   }, true);
 
+  const translateButton = (column: HTMLElement) => [...column.querySelectorAll('button')].find((b) => !root.contains(b)) ?? null;
+  /** Deezer's button, moved aside while ours is next to it. */
+  let moved: HTMLElement | null = null;
+  const putBack = () => {
+    if (moved) moved.style.translate = '';
+    moved = null;
+  };
+  let labelWidth = 0;
+
+  /** Both buttons centred together, or ours alone in the middle. */
   function place(column: HTMLElement) {
-    const translate = [...column.querySelectorAll('button')].find((b) => !root.contains(b));
-    const box = column.getBoundingClientRect();
-    if (!translate) {
-      root.classList.remove('breezr-compact');
-      root.style.left = '50%';
-      root.style.transform = 'translateX(-50%)';
-      return;
-    }
-    const left = translate.getBoundingClientRect().right - box.left + GAP;
-    root.classList.remove('breezr-compact');
-    root.classList.toggle('breezr-compact', left + button.scrollWidth > box.width);
-    root.style.left = `${Math.round(left)}px`;
-    root.style.transform = '';
+    const translate = translateButton(column);
+    if (translate !== moved) putBack();
+    const first = translate?.offsetWidth ?? 0;
+    // Measured whole: the calm mode folds the button to no width.
+    if (!root.classList.contains('breezr-compact') && root.style.maxInlineSize !== '0px') labelWidth = Math.max(labelWidth, button.offsetWidth);
+    root.classList.toggle('breezr-compact', first + GAP + labelWidth > column.clientWidth);
+    const { shift, left } = centredPair({ column: column.clientWidth, first, second: root.offsetWidth, gap: GAP });
+    root.style.left = `${left}px`;
+    if (!translate) return;
+    moved = translate;
+    translate.style.translate = shift ? `${shift}px` : '';
   }
 
+  // The column, and both buttons: the calm mode folds them, and the translation one changes its label.
+  let observed: (HTMLElement | null)[] = [];
   const resized = new ResizeObserver(() => { if (root.parentElement) place(root.parentElement); });
+  function observe(targets: (HTMLElement | null)[]) {
+    if (targets.every((t, i) => t === observed[i])) return;
+    observed = targets;
+    resized.disconnect();
+    for (const target of targets) if (target) resized.observe(target);
+  }
+
   function ensure() {
     const column = opts.available() ? lyricsColumn() : null;
     if (!column) {
       if (root.isConnected) {
         close();
         root.remove();
-        resized.disconnect();
+        putBack();
+        observe([null, null, null]);
       }
       return;
     }
     if (root.parentElement !== column) {
       close();
       column.append(root);
-      resized.disconnect();
-      resized.observe(column);
     }
+    observe([column, translateButton(column), root]);
     place(column);
   }
 
@@ -144,6 +162,6 @@ export function startLyricsMenu(opts: { labels: LyricsMenuLabels; available: () 
       if (document.querySelector('.player-lyrics-full')) ensure();
     });
   }).observe(document.body, { childList: true, subtree: true });
-  // The setting, and a translation button that changes its label.
+  // The setting has no event of its own.
   setInterval(ensure, 1000);
 }
