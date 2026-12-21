@@ -29,6 +29,8 @@ Everything below sits on top of the normal Deezer player. The bigger extras are 
 
 - **Live link**: a web page that follows what you play, with the cover and synced lyrics. Share it from the lyrics
   view or your Discord status. Friends can listen along with the official YouTube video.
+- **Other lyrics**: when Deezer's are wrong, unsynced or missing, switch to the ones from [LRCLIB](https://lrclib.net),
+  a free lyrics database. Your choice is remembered for each track.
 - **Calm lyrics view**: the buttons hide while the mouse is still, and you pick which ones.
 
 <p>

@@ -1,5 +1,13 @@
 # Changelog
 
+## 2.5.0
+
+- Lyrics from LRCLIB (opt-in, Settings → Lyrics): a "Change lyrics" button under the lyrics switches between Deezer's
+  and LRCLIB's, without closing the view. Your choice is remembered for each track.
+- With that option on, LRCLIB takes over by itself when Deezer has no lyrics, or none that follow the music. A short
+  notice tells you.
+- Lyrics view: "Link copied" now shows at the bottom right, in the colours of the view.
+
 ## 2.4.1
 
 - Lyrics view: the viewer count shows again when you go straight from the queue to the lyrics, and the share button
