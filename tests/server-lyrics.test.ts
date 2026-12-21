@@ -16,6 +16,18 @@ function fakeFetch(handler: (url: URL) => Response | Promise<Response>) {
 }
 
 describe('parseLrc', () => {
+  // Anyone can publish on LRCLIB: a hostile text must not freeze Breezr or the server.
+  test('a text made to be slow is read at once', () => {
+    const start = performance.now();
+    parseLrc(`[00:01.00]${'['.repeat(90_000)}`);
+    expect(performance.now() - start).toBeLessThan(200);
+  });
+
+  test('refuses a text no song has', () => {
+    expect(parseLrc('[00:01.00]la\n'.repeat(20_000))).toEqual([]);
+    expect(parseLrc(`${'[00:01.00]'.repeat(9000)}la`)).toHaveLength(2000);
+  });
+
   test('timestamps, several per line, metadata tags ignored, sorted', () => {
     expect(parseLrc('[ar:Daft Punk]\n[01:02.00][01:30.10]Chorus\n[00:12.50]Hello')).toEqual([
       { t: 12500, text: 'Hello' }, { t: 62000, text: 'Chorus' }, { t: 90100, text: 'Chorus' },
