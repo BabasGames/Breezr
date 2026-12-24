@@ -3,6 +3,8 @@ import { deezerAppPath, isDeezerUrl } from '../src/shared/origin';
 
 test.each([
   'https://www.deezer.com/fr/',
+  // A frame's origin, as Electron gives it.
+  'https://www.deezer.com',
   'https://deezer.com/',
   'https://account.deezer.com/login/',
 ])('trusts %p', (url) => expect(isDeezerUrl(url)).toBe(true));

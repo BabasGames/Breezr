@@ -153,9 +153,10 @@ export async function load(app: Electron.App) {
 
   /**
    * A link meant for Deezer's own app (its in-app messages use them): the system has nothing to open it with, so the
-   * same page opens here, without reloading the player.
+   * same page opens here, without reloading the player. Only when Deezer's own page asks: an ad's frame may not.
    */
-  const openInApp = (path: string) => {
+  const openInApp = (path: string, from: string | undefined) => {
+    if (!isDeezerUrl(from) || !isDeezerPage()) return log('Window', 'Ignored an app link from', from ?? '(unknown)');
     // language=JavaScript
     void runJs(`((path) => {
       const prefix = /^\\/[a-z]{2}(?:-[a-z]{2})?(?=\\/|$)/i;
@@ -168,18 +169,20 @@ export async function load(app: Electron.App) {
     const path = deezerAppPath(event.url);
     if (!path) return;
     event.preventDefault();
-    openInApp(path);
+    openInApp(path, (event.initiator ?? event.frame)?.origin);
   });
   win.webContents.session.setPermissionRequestHandler((_contents, permission, callback, details) => {
     const path = permission === 'openExternal' ? deezerAppPath((details as { externalURL?: string }).externalURL ?? '') : null;
-    if (path) openInApp(path);
+    if (path) openInApp(path, details.requestingUrl);
     callback(path === null);
   });
 
   win.webContents.setWindowOpenHandler((details) => {
     const appPath = deezerAppPath(details.url);
     if (appPath) {
-      openInApp(appPath);
+      // Electron does not say which frame called window.open: the referrer stands in, and without one the link
+      // is refused, as all app links were before.
+      openInApp(appPath, details.referrer.url);
       return { action: 'deny' };
     }
     // Parsed, exact-host checks: the old substring test let any URL containing "facebook.com" open an in-app window.
