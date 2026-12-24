@@ -1,5 +1,5 @@
-import { expect, test } from 'bun:test';
-import { isDeezerUrl } from '../src/shared/origin';
+import { describe, expect, test } from 'bun:test';
+import { deezerAppPath, isDeezerUrl } from '../src/shared/origin';
 
 test.each([
   'https://www.deezer.com/fr/',
@@ -36,3 +36,21 @@ test.each([
   ['javascript:alert(1)', 'deny'],
   ['not a url', 'deny'],
 ])('classifyWindowOpen(%p) → %p', (url, expected) => expect(classifyWindowOpen(url)).toBe(expected));
+
+describe('deezerAppPath', () => {
+  test('a link of the Deezer app becomes the same page on the website, without the campaign tags', () => {
+    expect(deezerAppPath('deezer://www.deezer.com/channels/theholidays?utm_campaign=x&utm_medium=inapp&utm_source=crm&utm_content=cta')).toBe('/channels/theholidays');
+    expect(deezerAppPath('deezer://deezer.com/fr/album/302127?autoplay=true')).toBe('/fr/album/302127?autoplay=true');
+  });
+
+  test('the short form names the page right after the scheme', () => {
+    expect(deezerAppPath('deezer://playlist/1479458365')).toBe('/playlist/1479458365');
+    expect(deezerAppPath('DEEZER://track/3135556')).toBe('/track/3135556');
+  });
+
+  test('anything else is not one', () => {
+    for (const url of ['https://www.deezer.com/fr/', 'deezer://evil.com/x', 'deezer://', 'deezer://www.deezer.com', 'deezer://www.deezer.com//evil.com', 'not a url', 'javascript:alert(1)']) {
+      expect({ url, path: deezerAppPath(url) }).toEqual({ url, path: null });
+    }
+  });
+});

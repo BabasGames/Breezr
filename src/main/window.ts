@@ -22,7 +22,7 @@ import { updateTrayPlayback } from './tray';
 import { sourceKey, type ThemeState } from './theme-state';
 import { createCoverTracker, thumbnailUrl } from './cover-colour';
 import { openSettings, registerSettings } from './settings';
-import { classifyWindowOpen, isDeezerUrl } from '../shared/origin';
+import { classifyWindowOpen, deezerAppPath, isDeezerUrl } from '../shared/origin';
 import { readFileSync } from 'fs';
 
 const modalBundlePath = join(__dirname, '..', 'renderer', 'settings-modal.bundle.js');
@@ -151,7 +151,37 @@ export async function load(app: Electron.App) {
     Config.set(app, 'window_height', h);
   });
 
+  /**
+   * A link meant for Deezer's own app (its in-app messages use them): the system has nothing to open it with, so the
+   * same page opens here, without reloading the player.
+   */
+  const openInApp = (path: string) => {
+    // language=JavaScript
+    void runJs(`((path) => {
+      const prefix = /^\\/[a-z]{2}(?:-[a-z]{2})?(?=\\/|$)/i;
+      const target = prefix.test(path) ? path : (location.pathname.match(prefix)?.[0] ?? '') + path;
+      history.pushState(history.state, '', target);
+      dispatchEvent(new PopStateEvent('popstate', { state: history.state }));
+    })(${JSON.stringify(path)})`).catch((e) => log('Window', 'Could not open', path, String(e)));
+  };
+  win.webContents.on('will-frame-navigate', (event) => {
+    const path = deezerAppPath(event.url);
+    if (!path) return;
+    event.preventDefault();
+    openInApp(path);
+  });
+  win.webContents.session.setPermissionRequestHandler((_contents, permission, callback, details) => {
+    const path = permission === 'openExternal' ? deezerAppPath((details as { externalURL?: string }).externalURL ?? '') : null;
+    if (path) openInApp(path);
+    callback(path === null);
+  });
+
   win.webContents.setWindowOpenHandler((details) => {
+    const appPath = deezerAppPath(details.url);
+    if (appPath) {
+      openInApp(appPath);
+      return { action: 'deny' };
+    }
     // Parsed, exact-host checks: the old substring test let any URL containing "facebook.com" open an in-app window.
     const kind = classifyWindowOpen(details.url);
     if (kind === 'popup') {
