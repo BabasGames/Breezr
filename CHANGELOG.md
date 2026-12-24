@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.5.1
+
+- Deezer's messages with a link to its app (like this month's Christmas gift) now open the page in Breezr, instead of a
+  web search in your browser.
+
 ## 2.5.0
 
 - Lyrics from LRCLIB (opt-in, Settings → Lyrics): a "Change lyrics" button under the lyrics switches between Deezer's
