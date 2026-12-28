@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.5.2
+
+- With "Quit when closing the window" on, closing Breezr while music plays now quits it. Before, the window stayed
+  open and only the Discord status went away.
+
 ## 2.5.1
 
 - Deezer's messages with a link to its app (like this month's Christmas gift) now open the page in Breezr, instead of a
