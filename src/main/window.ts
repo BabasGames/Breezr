@@ -239,12 +239,19 @@ export async function load(app: Electron.App) {
     isQuitting = true;
   });
 
+  // While music plays, Deezer's page asks "leave this page?" before it unloads. Breezr has no such dialog: the
+  // question was dropped and the window silently refused to close. Whoever closes or reloads it means it.
+  win.webContents.on('will-prevent-unload', (event) => event.preventDefault());
+
   // Must stay synchronous: Electron ignores preventDefault() once the handler has yielded.
   win.on('close', (e) => {
     if (isQuitting) return;
     if (Config.get(app, 'dont_close_to_tray')) {
-      stopActivityPoll();
-      RPC.disconnect().catch(console.error);
+      // Discord goes once the window is really gone: a close that does not happen must not cut it.
+      win.once('closed', () => {
+        stopActivityPoll();
+        RPC.disconnect().catch(console.error);
+      });
       return;
     }
     e.preventDefault();
